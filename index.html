@@ -50,7 +50,7 @@
 #p87Login input{font:16px var(--f-body);padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
 #p87Login button{font:700 16px var(--f-body);padding:13px;border-radius:999px;border:0;background:var(--accent);color:var(--accent-ink)}
 #bfUpd{position:fixed;z-index:30;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));border:0;border-radius:999px;padding:10px 16px;font:700 14px var(--f-body);background:var(--accent);color:var(--accent-ink);box-shadow:0 8px 24px rgba(0,0,0,.3)}</style>
-<script>window.P87_CONFIG={"url":"https://mjkezdkerunupkzxwycq.supabase.co","anonKey":"sb_publishable_VmHC9OX33YEa8C7IwQ4tMA_FmBuMee3","version":"v129"};</script>
+<script>window.P87_CONFIG={"url":"https://mjkezdkerunupkzxwycq.supabase.co","anonKey":"sb_publishable_VmHC9OX33YEa8C7IwQ4tMA_FmBuMee3","version":"v130"};</script>
 <script src="p87-supabase.js"></script>
 </head><body>
 <title>Burton Fitness</title>
@@ -1048,7 +1048,7 @@ const dirtyDays = new Set(); let weekDirty = null; // local edits this session w
 let reviews = [];
 let week = {start:weekStart(date),done:{},extras:[]};
 const busyTick=new Set();
-const BUILD="v129";
+const BUILD="v130";
 let tapLog=[]; const logTap=(m)=>{ tapLog.push(`${new Date().toISOString().slice(11,23)} ${BUILD} ${m}`); tapLog=tapLog.slice(-25); };
 let tab="today", cat="Shakes & pouches", addMeal=mealNow(), estMeal=mealNow(), extraType="Core";
 
@@ -1586,11 +1586,16 @@ async function gmCall(body){ const sb=window.P87_SB; if(!sb) throw new Error("Ga
 let gmBusy=false, gmErr=LS.get("gmErr")||"";
 const GM_TYPE = t => /tennis|padel|pickleball|squash|badminton/.test(t)? "Tennis" : /strength|weight|indoor_cardio|hiit/.test(t)? "Weights" : /walk|hik/.test(t)? "Walk" : "Other";
 const GM_ICON = {Tennis:"🎾",Weights:"🏋️",Walk:"🚶",Other:"⚡"};
-function gmDropDup(list){ // a lifting session logged in the app wins over the watch's strength activity; its heart rate moves across
-  const lift=list.find(e=>(e.lift||e.plan)&&e.type==="Weights"); if(!lift) return list;
-  const dups=list.filter(e=>e.src==="Garmin"&&e.type==="Weights"&&!e.lift&&!e.plan); if(!dups.length) return list;
-  const g=dups[0]; Object.assign(lift,{gid:g.gid,hr:g.hr,hrMax:g.hrMax,zones:g.zones,gkcal:g.kcal});
-  return list.filter(e=>!dups.includes(e)); }
+const gmFields = g => ({gid:g.gid,...(g.hr?{hr:g.hr}:{}),...(g.hrMax?{hrMax:g.hrMax}:{}),...(g.zones?{zones:g.zones}:{}),...(g.km?{km:g.km}:{})});
+function gmDropDup(list){ // one session, one entry: what you logged in the app keeps its place and takes the watch's numbers
+  let out=list;
+  const lift=out.find(e=>(e.lift||e.plan)&&e.type==="Weights");
+  if(lift){ const dups=out.filter(e=>e.src==="Garmin"&&e.gid&&e.type==="Weights"&&!e.lift&&!e.plan&&e!==lift);
+    if(dups.length){ Object.assign(lift,gmFields(dups[0]),{gkcal:dups[0].kcal}); out=out.filter(e=>!dups.includes(e)); } }
+  for(const g of out.filter(e=>e.gid&&e.src==="Garmin"&&e.type!=="Weights")){ // tennis or a walk you'd already typed in (or read from a screenshot)
+    const m=out.find(e=>e!==g&&!e.gid&&!e.lift&&!e.plan&&e.type===g.type); if(!m) continue;
+    Object.assign(m,gmFields(g),{min:g.min,kcal:g.kcal,src:"Garmin",...(g.t?{t:g.t}:{}),note:m.note&&m.note!==m.type?m.note:g.note}); out=out.filter(e=>e!==g); }
+  return out; }
 function gmApplyTo(obj, g, acts){
   let n=0; obj.ex??=[]; obj.food??=[];
   const gm={bb:g.bbHigh??null,bbNow:g.bbNow??null,bbLow:g.bbLow??null,hrv:g.hrv??null,hrvWk:g.hrvWeek??null,hrvSt:g.hrvStatus||null,rhr:g.rhr??null,stress:g.stress??null,slScore:g.sleepScore??null,sleepH:g.sleepH??null,kAct:g.activeKcal??null};
@@ -1602,7 +1607,7 @@ function gmApplyTo(obj, g, acts){
   for(const a of acts){ if(obj.ex.some(e=>e.gid===a.gid)) continue; const type=GM_TYPE(a.type);
     const t=a.start? parseIso(a.date).getTime()+(+a.start.slice(0,2)*60+ +a.start.slice(3,5)+(a.min||0))*60000 : null;
     obj.ex.push({id:uid(),type,min:Math.max(1,a.min||0),kcal:a.kcal!=null? a.kcal : (a.min||0)*(EX[type]?.per||5),note:a.name||"",src:"Garmin",gid:a.gid,...(t?{t}:{}),...(a.avgHR?{hr:a.avgHR}:{}),...(a.maxHR?{hrMax:a.maxHR}:{}),...(a.zones&&a.zones.some(Boolean)?{zones:a.zones}:{}),...(a.km?{km:a.km}:{}),gNew:1}); n++; }
-  obj.ex=gmDropDup(obj.ex); return n; }
+  const before=obj.ex.length; obj.ex=gmDropDup(obj.ex); if(obj.ex.length!==before) n++; return n; }
 async function gmSync(force){
   if(!SA||!gmState||!gmState.connected||gmBusy||!col) return; const last=gmState.last||0;
   if(!force&&Date.now()-last<45*60e3) return;
@@ -1619,7 +1624,10 @@ async function gmSync(force){
   finally{ gmBusy=false; try{ renderGmCard(); renderGmSet(); renderToday(); }catch{} } }
 async function gmInit(){ if(!SA||!window.P87_SB) return;
   try{ const s=await gmCall({action:"status"}); gmState={connected:!!s.connected,last:gmState&&gmState.connected&&s.connected? gmState.last||0 : 0}; LS.set("gmState",gmState); }catch{}
-  try{ renderGmCard(); renderGmSet(); }catch{} gmSync(false);
+  try{ renderGmCard(); renderGmSet(); }catch{}
+  try{ for(const k of lastDays(iso(new Date()),40)){ const d=k===date? day : history[k]; if(!d||!Array.isArray(d.ex)||!d.ex.some(e=>e.gid)) continue; const n0=d.ex.length; const nx=gmDropDup(JSON.parse(JSON.stringify(d.ex))); if(nx.length===n0) continue;
+      if(k===date){ day.ex=nx; saveDay(); } else { const obj={...d,ex:nx}; history[k]=obj; dirtyDays.add(k); put(col.doc("day-"+k),"day-"+k,{v:JSON.stringify(obj),at:Date.now()}); } } }catch{}
+  gmSync(false);
   document.addEventListener("visibilitychange",()=>{ if(!document.hidden) gmSync(false); }); }
 const gmBase = (k,f) => { const v=lastDays(dayOff(k,-1),14).map(d=>histDay(d)?.gm?.[f]).filter(x=>x!=null); return v.length>=4? v.reduce((a,b)=>a+b,0)/v.length : null; };
 function gmVerdict(g, k){
