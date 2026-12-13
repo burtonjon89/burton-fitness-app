@@ -55,7 +55,7 @@
 #p87Login input{font:16px var(--f-body);padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
 #p87Login button{font:700 16px var(--f-body);padding:13px;border-radius:999px;border:0;background:var(--accent);color:var(--accent-ink)}
 #bfUpd{position:fixed;z-index:30;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));border:0;border-radius:999px;padding:10px 16px;font:700 14px var(--f-body);background:var(--accent);color:var(--accent-ink);box-shadow:0 8px 24px rgba(0,0,0,.3)}</style>
-<script>window.P87_CONFIG={"url":"https://mjkezdkerunupkzxwycq.supabase.co","anonKey":"sb_publishable_VmHC9OX33YEa8C7IwQ4tMA_FmBuMee3","version":"v131"};</script>
+<script>window.P87_CONFIG={"url":"https://mjkezdkerunupkzxwycq.supabase.co","anonKey":"sb_publishable_VmHC9OX33YEa8C7IwQ4tMA_FmBuMee3","version":"v132"};</script>
 <script src="p87-supabase.js"></script>
 </head><body>
 <title>Burton Fitness</title>
@@ -1053,7 +1053,7 @@ const dirtyDays = new Set(); let weekDirty = null; // local edits this session w
 let reviews = [];
 let week = {start:weekStart(date),done:{},extras:[]};
 const busyTick=new Set();
-const BUILD="v131";
+const BUILD="v132";
 let tapLog=[]; const logTap=(m)=>{ tapLog.push(`${new Date().toISOString().slice(11,23)} ${BUILD} ${m}`); tapLog=tapLog.slice(-25); };
 let tab="today", cat="Shakes & pouches", addMeal=mealNow(), estMeal=mealNow(), extraType="Core";
 
@@ -3068,19 +3068,29 @@ function checkinCall(name){
   const key=exKey(name), l=rv.r.lifts.find(x=>exKey(x.name||"")===key); if(!l) return null;
   if(Object.values(lifts).some(s=>s.status==="done"&&(s.start||0)>rv.at&&(s.ex||[]).some(e=>exKey(e.name)===key&&(e.log||[]).some(x=>x.done)))) return null;
   const d=String(l.detail||""); const kgM=d.match(/(\d+(?:\.\d+)?)\s*kg/i); const kg=kgM? +kgM[1] : null; const rest=d.replace(/(\d+(?:\.\d+)?)\s*kg/gi," ");
-  let list=null, reps=null; const lm=rest.match(/(\d{1,2}(?:\s*\/\s*\d{1,2})+)/);
-  if(lm) list=lm[1].split("/").map(x=>parseInt(x));
+  let list=null, reps=null, n=0, plus1=false; const NW={one:1,two:2,three:3,"1":1,"2":2,"3":3};
+  const lm=rest.match(/(\d{1,2}(?:\s*[\/,]\s*\d{1,2})+)/);
+  const om=rest.match(/(\d{1,2})\s*\+?\s*(?:reps?\s*)?on (?:at least |the first |)(one|two|three|[123])\s*sets?/i) || rest.match(/beat (one|two|[12]) sets?\s*:?\s*(\d{1,2})/i);
+  if(lm&&lm[1].split(/[\/,]/).every(x=>parseInt(x)>=3)) list=lm[1].split(/[\/,]/).map(x=>parseInt(x));
+  else if(om){ const a=/^\d+$/.test(om[1])&&!/^beat/i.test(om[0]); reps=parseInt(a?om[1]:om[2]); n=NW[(a?om[2]:om[1]).toLowerCase()]||1; }
+  else if(/beat (?:at least )?one set by (?:a|one|1) rep/i.test(rest)){ plus1=true; n=1; }
+  else if(/\b(\d{2})\s*\+?\s*m\b/i.test(rest)&&/metres|\(m\)/i.test(name)) reps=parseInt(rest.match(/\b(\d{2})\s*\+?\s*m\b/i)[1]);
   else { const m= rest.match(/sets? of\s*(\d{1,2})/i) || rest.match(/\d\s*x\s*(\d{1,2})/i) || rest.match(/(?:aim for|build (?:every set |toward )?(?:to )?|push to|beat|hit|for|to)\s*(\d{1,2})(?!\s*(?:[-–]\s*\d+\s*)?(?:working|sets?\b|s\b|seconds|min|weeks|degrees))/i); if(m) reps=parseInt(m[1]); }
   if(reps!=null&&(reps<1||reps>40)) reps=null;
-  return {l,rv,kg,reps,list};
+  return {l,rv,kg,reps,list,n,plus1,toward:/toward|build/i.test(rest)};
 }
 function applyCheckin(e){
-  if(e.warm) return e; const c=checkinCall(e.name); if(!c||(c.kg==null&&c.reps==null&&!c.list)) return e;
+  if(e.warm) return e; const c=checkinCall(e.name); if(!c||(c.kg==null&&c.reps==null&&!c.list&&!c.plus1)) return e;
   const top=Math.max(0,...e.log.map(x=>+x.kg||0)); const useKg=c.kg!=null&&!e.bw;
   let log=e.log.map(x=>{ if(!useKg) return {...x}; const k=+x.kg||0; if(e.assist||!top||k>=top) return {...x,kg:c.kg}; return {...x,kg: c.kg<top? snapKg(e.name,exHistory(e.name).filter(y=>y.sets.length),k*c.kg/top) : k}; });
   const nt=Math.max(0,...log.map(x=>+x.kg||0)); let i=0;
-  log=log.map(x=>{ if((+x.kg||0)<nt) return x; const r= c.list? (c.list[i]??c.list.at(-1)) : c.reps; i++; return r!=null? {...x,reps:r} : x; });
-  return {...e,log,ckNote:`Check-in ${short(c.rv.d)}: ${c.l.call}${c.l.detail?`, ${c.l.detail}`:""}. ${c.l.why||""} Your sets are pre-filled to match.`.replace(/\s+/g," ")};
+  // what was done on each set last time, so a "build toward" call moves a couple of reps a session, not all the way in one go
+  const lastS=exHistory(e.name).filter(y=>y.sets.length).at(-1), was=j=>{ const q=lastS&&(lastS.sets[j]||lastS.sets.at(-1)); return q&&(+q.kg||0)===(+log[j].kg||0)? +q.reps||0 : null; };
+  if(c.n&&!c.list){ // "9+ on one set": lift the first set(s) still short of it, leave the rest as they are
+    const top=log.map((x,j)=>(+x.kg||0)>=nt?j:-1).filter(j=>j>=0); let left=c.plus1? c.n : Math.max(0,c.n-top.filter(j=>(+log[j].reps||0)>=c.reps).length);
+    for(const j of top){ if(!left) break; const cur=+log[j].reps||0, w=was(j), want= c.plus1? (w??cur)+1 : c.reps; if(cur<want||c.plus1){ log[j]={...log[j],reps:Math.min(want,(e.hi||want)+5)}; left--; } }
+  } else log=log.map((x,j)=>{ if((+x.kg||0)<nt) return x; let r= c.list? (c.list[i]??c.list.at(-1)) : c.reps; i++; const w=was(j); if(r!=null&&c.toward&&!c.list&&w!=null) r=Math.min(r,w+2); return r!=null? {...x,reps:r} : x; });
+  return {...e,log,ckD:c.rv.d,ckNote:`Check-in ${short(c.rv.d)}: ${c.l.call}${c.l.detail?`, ${c.l.detail}`:""}. ${c.l.why||""} Your sets are pre-filled to match.`.replace(/\s+/g," ")};
 }
 function newSession(dayId, onDate, opts){
   const d=onDate||iso(new Date()); eqCtx={d,day:dayId};
@@ -3096,10 +3106,11 @@ function newSession(dayId, onDate, opts){
       let pat= topLow? [...work] : [...work.slice(1),top]; if(topLow) while(pat.length<e.sets) pat.push(top); else while(pat.length<e.sets) pat.unshift(pat[0]); pat=pat.slice(-e.sets);
       const nt=sg.kg===""?top:+sg.kg; pat= nt>top? pat.map(k=>k>=top?nt:top) : nt<top? pat.map(k=>snapKg(e.name,hist,k*nt/top)) : pat;
       const repsAt=k=>{ const m=last.sets.find(x=>(+x.kg||0)===k); return m? Math.max(e.lo,+m.reps) : e.lo; };
-      const tp=Math.max(...pat); const fi=pat.findIndex(k=>k>=tp); const bump=sg.reps==null&&/beat at least one/i.test(sg.note)? 1 : 0;
+      const tp=Math.max(...pat); const fi=(()=>{ const a=pat.findIndex(k=>k>=tp&&repsAt(k)<e.hi); return a>=0? a : pat.findIndex(k=>k>=tp); })(); const bump=sg.reps==null&&/beat at least one/i.test(sg.note)? 1 : 0;
       return {...e, log:pat.map((k,j)=>({kg:Math.max(0,Math.round(k*10)/10), reps: k>=tp&&sg.reps!=null? sg.reps : Math.min(e.hi,repsAt(k)+(j===fi?bump:0)), done:false}))}; }
-    return {...e, log:Array.from({length:e.sets},(_,i)=>{ const ls=last&&(last.sets[i]||last.sets.at(-1)); const base=ls&&ls.kg!==""? +ls.kg : (sg.kg===""?"":+sg.kg);
-      const kg= base===""? "" : Math.max(0, Math.round((base+delta)*10)/10); const bump= i===0&&sg.reps==null&&ls&&/beat at least one/i.test(sg.note)&&+ls.reps<e.hi? 1 : 0; return {kg, reps: sg.reps ?? (ls? (+ls.reps||e.lo)+bump : e.lo), done:false}; })}; });
+    const lsOf=i=>last&&(last.sets[i]||last.sets.at(-1)); let bi=-1; if(last&&sg.reps==null&&/beat at least one/i.test(sg.note)) for(let i=0;i<e.sets;i++){ const q=lsOf(i); if(q&&+q.reps<e.hi){ bi=i; break; } }
+    return {...e, log:Array.from({length:e.sets},(_,i)=>{ const ls=lsOf(i); const base=ls&&ls.kg!==""? +ls.kg : (sg.kg===""?"":+sg.kg);
+      const kg= base===""? "" : Math.max(0, Math.round((base+delta)*10)/10); const bump= i===bi? 1 : 0; return {kg, reps: sg.reps ?? (ls? (+ls.reps||e.lo)+bump : e.lo), done:false}; })}; });
   if(gymV){ const tk=curTrip(d)||{};
     let floorUsed=false;
     for(let i=0;i<ex.length;i++){ let e=ex[i];
@@ -3131,8 +3142,17 @@ function newSession(dayId, onDate, opts){
     if(tnT){ for(let i=ex.length-1;i>=0;i--){ const e=ex[i]; if(!e.warm&&legs(e)&&(e.rest||0)<60){ gone.unshift(e.name); ex.splice(i,1); } }
       const lm=ex.filter(e=>!e.warm&&legs(e)&&(e.rest||0)>=60); for(const e of lm.slice(2)){ gone.unshift(e.name); ex.splice(ex.indexOf(e),1); } }
     if(gone.length||cut.length) tennisNote=`Tennis ${tnT?"tonight":"tomorrow"}: ${[gone.length?`left out ${gone.join(", ")}`:"",cut.length?`${cut.join(", ")} cut to 2 sets`:""].filter(Boolean).join("; ")}.${gone.some(g=>/pushdown|tricep|skull|\bdips?\b|kickback/i.test(g))?" Make up triceps on a non-tennis day.":""}`; } }
+  for(const e of ex){ if(e.warm) continue; const hasH=exHistory(e.name,id).some(x=>x.date<d&&x.sets.length);
+    e.aim=e.log.map(x=>[x.kg,x.reps]); e.aimSrc= e.ckNote? "ck" : e.dl? "dl" : hasH? "rule" : "new"; }
   return {id,date:d,day:dayId,...(recov?{recov}:{}),...(tennisNote?{tennisNote}:{}),...(deloadNote?{deloadNote}:{}),name:(opts&&opts.name)||(p?(p.hotel?p.name.replace("Hotel ·",placeLbl(d)+" ·"):p.name):dayId),start,status:"active",past,ex};
 }
+/* "Today: 66 kg × 9, 8, 8 · from your 8 Dec check-in": the prefill, worked out when the session started, and its source */
+function aimTxt(aim,e){ const g=[]; for(const [k,r] of aim){ const kk= k===""||k==null? (e.bw?"BW":"") : String(k); const l=g.at(-1); if(l&&l.k===kk) l.r.push(r); else g.push({k:kk,r:[r]}); }
+  return g.map(x=>`${x.k?(x.k==="BW"?"BW":`${x.k} kg${e.assist?" assist":""}`)+" × ":""}${x.r.join(", ")}`).join(" · "); }
+function aimLine(e){ if(e.warm||!Array.isArray(e.aim)||!e.aim.length) return null;
+  const src={ck:`from your ${e.ckD?short(e.ckD)+" ":""}check-in`,rule:"coach: last session + progression rule",dl:"maintenance week: last time's weights, lighter",new:"first time: pick a starting weight"}[e.aimSrc]||"";
+  const changed=e.log.length!==e.aim.length||e.log.some((x,i)=>!x.done&&(String(x.kg)!==String(e.aim[i][0])||String(x.reps)!==String(e.aim[i][1])));
+  return h("div",{class:"aim",style:"font-size:13px;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline"},h("strong",{text:`Today: ${aimTxt(e.aim,e)}`}),h("span",{class:"note",text:src+(changed?" · you've changed it":"")})); }
 const writeLift = s => put(db&&db.doc("lifts/"+s.id), "lift-"+s.id, JSON.parse(JSON.stringify(s)));
 function saveLift(){ const s=lifts[liftActive]; if(!s) return; LS.set("liftActive",liftActive); writeLift(s); }
 
@@ -3222,6 +3242,7 @@ function renderLift(){ try{ syncVol(); }catch{}
       qs,
       e.rcut? h("div",{class:"note",text:`${e.rcut} set${e.rcut===1?"":"s"} off today for readiness.`}) : null,
       e.capNote? h("div",{class:"note",style:"font-size:13px",text:e.capNote}) : null,
+      aimLine(e),
       e.volNote? h("div",{class:"note",style:"font-size:13px",text:e.volNote}) : null,
       h("div",{class:"nudge "+(e.ckNote?"info":sg.up?"good":sg.down?"warn":"info"),style:"font-size:13px"},h("span",{text: e.ckNote? ((sg.note.startsWith("Last ")? sg.note.split(". ")[0]+". " : "")+e.ckNote) : sg.note})),
       !e.ckNote&&sg.swapTo&&!e.log.some(x=>x.done)&&!e.swappedFrom? h("button",{type:"button",class:"btn alt sm",style:"align-self:flex-start",text:`Swap to ${sg.swapTo} today`,on:{click:()=>{ swapEx(s,ei,sg.swapTo); toast(`Swapped to ${sg.swapTo}. Tap Make permanent if you like it.`); }}}) : null,
