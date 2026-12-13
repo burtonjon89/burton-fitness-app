@@ -2523,7 +2523,7 @@ function parseProgram(txt){
     const ss=l.startsWith("+"); const parts=l.replace(/^\+\s*/,"").split("|").map(x=>x.trim());
     const [name,sets,range,...flags]=parts; const [lo,hi]=String(range||"8-12").split(/[-–]/).map(n=>parseInt(n));
     const fl=flags.join(" ").toLowerCase();
-    return {name:name||"Exercise",sets:Math.max(1,parseInt(sets)||3),lo:lo||8,hi:hi||lo||12,ss,bw:/\bbw\b|bodyweight/.test(fl),assist:/assist/.test(fl),each:/each/.test(fl),warm:/warm/.test(fl),rest:/warm/.test(fl)?0:/\b60\b/.test(fl)?60:45};
+    return {name:name||"Exercise",sets:Math.max(1,parseInt(sets)||3),lo:lo||8,hi:hi||lo||12,ss,bw:/\bbw\b|bodyweight/.test(fl),assist:/assist/.test(fl),each:/each/.test(fl),warm:/warm/.test(fl),rest:/warm/.test(fl)?0:(()=>{ const m=fl.match(/\b(\d{2,3})\s*s?\b/); const v=m?+m[1]:0; return v>=30&&v<=300? v : 45; })()};
   });
 }
 // Untagged warm-ups: only the opening climb counts, i.e. leading sets more than ~15% under the heaviest that each step up to a heavier next set.
