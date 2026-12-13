@@ -3,6 +3,11 @@
 .v9new{position:relative;border-color:color-mix(in srgb,var(--protein) 70%,transparent)}
 .v9tag{position:absolute;top:-9px;right:14px;background:var(--protein);color:var(--bg);font:800 10px var(--f-body);letter-spacing:.08em;padding:3px 8px;border-radius:99px}
 .v9eye{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.tile.v9steps{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center;padding:14px 16px}
+.tile.v9steps .ti{grid-row:1/3;font-size:26px}
+.tile.v9steps .tv{font-size:30px;margin-top:0}
+.tile.v9steps .ts{font-size:12.5px}
+.tile.v9steps .tb{grid-column:1/-1;margin-top:10px;height:8px}
 .v9link{border:0;background:none;color:var(--muted);font:600 12.5px var(--f-body);cursor:pointer;padding:2px 0;text-align:left}
 .v9ring{width:104px;height:104px;flex:none;color:var(--ink)}
 .v9grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px 8px;flex:1;min-width:0}
@@ -50,7 +55,7 @@
 #p87Login input{font:16px var(--f-body);padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
 #p87Login button{font:700 16px var(--f-body);padding:13px;border-radius:999px;border:0;background:var(--accent);color:var(--accent-ink)}
 #bfUpd{position:fixed;z-index:30;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));border:0;border-radius:999px;padding:10px 16px;font:700 14px var(--f-body);background:var(--accent);color:var(--accent-ink);box-shadow:0 8px 24px rgba(0,0,0,.3)}</style>
-<script>window.P87_CONFIG={"url":"https://mjkezdkerunupkzxwycq.supabase.co","anonKey":"sb_publishable_VmHC9OX33YEa8C7IwQ4tMA_FmBuMee3","version":"v130"};</script>
+<script>window.P87_CONFIG={"url":"https://mjkezdkerunupkzxwycq.supabase.co","anonKey":"sb_publishable_VmHC9OX33YEa8C7IwQ4tMA_FmBuMee3","version":"v131"};</script>
 <script src="p87-supabase.js"></script>
 </head><body>
 <title>Burton Fitness</title>
@@ -478,7 +483,7 @@ header.mini nav{margin-top:0}
       <button class="btn sm" id="wCustomAdd">Add</button>
     </div>
     <div class="left" id="wHint"></div>
-    <div class="water">
+    <div class="water" id="stepsRow">
       <span class="note" style="min-width:52px">Steps</span>
       <input id="stepsToday" type="number" inputmode="numeric" min="0" max="80000" placeholder="Steps so far" aria-label="Steps so far today" style="flex:1;min-width:110px;width:auto">
       <button class="btn sm" id="stepsTodaySave">Update</button>
@@ -1048,7 +1053,7 @@ const dirtyDays = new Set(); let weekDirty = null; // local edits this session w
 let reviews = [];
 let week = {start:weekStart(date),done:{},extras:[]};
 const busyTick=new Set();
-const BUILD="v130";
+const BUILD="v131";
 let tapLog=[]; const logTap=(m)=>{ tapLog.push(`${new Date().toISOString().slice(11,23)} ${BUILD} ${m}`); tapLog=tapLog.slice(-25); };
 let tab="today", cat="Shakes & pouches", addMeal=mealNow(), estMeal=mealNow(), extraType="Core";
 
@@ -1204,14 +1209,14 @@ function nudges(){
   if(isToday){ const st=day.steps||0, at=day.stepsAt? hourOf(day.stepsAt) : null, tgt=T.steps;
     const tennisSteps=Math.round(plannedMin()*70);
     if(st>=tgt) out.push(["good",`Step target hit: ${fmt(st)}.`]);
-    else if(!st && hr>=13) out.push(["info",`${hr>=17?"5pm":"1pm"} step check: enter your steps so far (Steps, above) to see if tonight needs a walk.`]);
+    else if(!st && hr>=13) out.push(["info", gmOn()? "No steps from Garmin yet today. Open Garmin Connect so your watch syncs, then this updates by itself." : `${hr>=17?"5pm":"1pm"} step check: enter your steps so far (Steps, above) to see if tonight needs a walk.`]);
     else if(st && at!=null){
       const due=(hr>=13&&at<12)||(hr>=17&&at<16);
       const expect=tgt*Math.max(0,Math.min(1,(at-7)/14)), left=tgt-st, mins=Math.round(left/110/5)*5;
       if(st+tennisSteps>=tgt && tennisSteps) out.push(["good",`${fmt(st)} steps at ${hm(day.stepsAt)}; tonight's session should cover the other ${fmt(left)}.`]);
       else if(st<expect-1500) out.push(["warn",`${fmt(st)} steps by ${hm(day.stepsAt)}: about ${fmt(left)} to go, roughly ${mins} min of walking${at>=16?" tonight":""}.${tennisSteps?` Tonight's session adds about ${fmt(tennisSteps)}.`:at<15?" A 20-min walk at lunch takes a big chunk out of it.":" A walk after dinner covers it."}`]);
       if(hr>=18&&st<6000) out.push(["warn",`${fmt(st)} steps so far: a 15-minute walk after dinner adds about 1,800.`]);
-      if(due) out.push(["info",`${hr>=17?"5pm":"1pm"} step check: update your steps (last entered ${hm(day.stepsAt)}).`]);
+      if(due&&!gmOn()) out.push(["info",`${hr>=17?"5pm":"1pm"} step check: update your steps (last entered ${hm(day.stepsAt)}).`]);
     } }
   // carry-over from previous days
   { const c=carry(), L=ml=>(ml/1000).toFixed(2).replace(/0$/,"")+" L";
@@ -1543,7 +1548,11 @@ function renderLogCheck(){
         is.d!==date? h("button",{type:"button",class:"btn alt sm",text:"Open day",on:{click:()=>{ date=is.d; loadDay(); scrollTo(0,0); }}}) : null,
         h("button",{type:"button",class:"btn alt sm",text:"It's right",on:{click:()=>{ T.logOk=[...(T.logOk||[]),is.key].slice(-300); writeTargets(); renderLogCheck(); }}})))))));
 }
-function renderTiles(){ const el=$("tiles"); if(!el) return; const wt=waterTarget(), w=day.water||0, st=day.steps||0, sg=T.steps||10000, sl=+day.sleepH||0; const tile=(icon,val,sub,pct,col,to)=>h("button",{type:"button",class:"tile",on:{click:()=>{ const t=$(to); if(t){ t.scrollIntoView({block:"center",behavior:"smooth"}); } }}}, h("div",{class:"ti",text:icon}),h("div",{class:"tv",text:val}),h("div",{class:"ts",text:sub}),h("div",{class:"tb"},h("i",{style:`width:${Math.max(0,Math.min(100,pct*100))}%;background:${col}`}))); el.replaceChildren(tile("💧",(w/1000).toFixed(1)+" L",`of ${(wt/1000).toFixed(1)} L`,w/wt,"var(--blue)","wTot"), tile("👟",st?fmt(st):"–",`of ${fmt(Math.round(sg/1000))}k steps`,st/sg,"var(--protein)","stepsToday"), tile("😴",sl?`${Math.floor(sl)}h ${String(Math.round(sl%1*60)).padStart(2,"0")}m`:"–",sl?"slept":"log sleep",sl/8,"#9C8CF0","sleepH")); }
+function renderTiles(){ const el=$("tiles"); if(!el) return; const wt=waterTarget(), w=day.water||0, st=day.steps||0, sg=T.steps||10000, sl=+day.sleepH||0; const tile=(icon,val,sub,pct,col,to,fn)=>h("button",{type:"button",class:"tile",on:{click:()=>{ if(fn){ fn(); return; } const t=$(to); if(t){ t.scrollIntoView({block:"center",behavior:"smooth"}); } }}}, h("div",{class:"ti",text:icon}),h("div",{class:"tv",text:val}),h("div",{class:"ts",text:sub}),h("div",{class:"tb"},h("i",{style:`width:${Math.max(0,Math.min(100,pct*100))}%;background:${col}`}))); const gSt=gmOn()&&date===iso(new Date());
+  const stT=tile("👟",st?fmt(st):"–",gSt?`of ${fmt(Math.round(sg/1000))}k · ⌚ ${gmBusy?"syncing…":gmState.last?hm(gmState.last):"Garmin"}`:`of ${fmt(Math.round(sg/1000))}k steps`,st/sg,"var(--protein)","stepsToday",gSt?()=>gmSync(true):null);
+  if(gSt){ stT.classList.add("v9steps"); stT.setAttribute("aria-label",`${fmt(st)} steps from Garmin. Tap to sync now`); }
+  el.style.gridTemplateColumns= gSt? "repeat(2,1fr)" : "";
+  el.replaceChildren(stT, tile("💧",(w/1000).toFixed(1)+" L",`of ${(wt/1000).toFixed(1)} L`,w/wt,"var(--blue)","wTot"), tile("😴",sl?`${Math.floor(sl)}h ${String(Math.round(sl%1*60)).padStart(2,"0")}m`:"–",sl?"slept":"log sleep",sl/8,"#9C8CF0","sleepH")); }
 const BK_COLS=["weights","lifts","training","reviews","measures","photos","settings"];
 async function bkGather(){ const docs={}; const uidNow=col? await (await window.claude.use("user")).id() : null;
   for(const c of BK_COLS){ const snap=await db.collection(c).get(); for(const d of snap.docs) docs[c+"/"+d.id]=d.data(); }
@@ -1610,12 +1619,12 @@ function gmApplyTo(obj, g, acts){
   const before=obj.ex.length; obj.ex=gmDropDup(obj.ex); if(obj.ex.length!==before) n++; return n; }
 async function gmSync(force){
   if(!SA||!gmState||!gmState.connected||gmBusy||!col) return; const last=gmState.last||0;
-  if(!force&&Date.now()-last<45*60e3) return;
+  if(!force&&Date.now()-last<15*60e3) return;
   gmBusy=true; try{ renderGmCard(); }catch{}
   try{ const to=iso(new Date()), from=last? dayOff(to,-2) : dayOff(to,-13);
     const r=await gmCall({action:"sync",from,to}); let n=0;
     for(const [d,g] of Object.entries(r.days||{})){ const acts=(r.activities||[]).filter(a=>a.date===d); if(!Object.keys(g).length&&!acts.length) continue;
-      if(d===date){ const c=gmApplyTo(day,g,acts); if(c){ n+=c; saveDay(); } continue; }
+      if(d===date){ const c=gmApplyTo(day,g,acts); let s2=0; if(d===iso(new Date())&&g.steps&&day.stepsSrc==="Garmin"){ day.stepsAt=Date.now(); s2=1; } if(c||s2){ n+=c; saveDay(); } continue; }
       const obj=history[d]? JSON.parse(JSON.stringify(history[d])) : {food:[],ex:[],steps:0,water:0}; const c=gmApplyTo(obj,g,acts);
       if(c){ n+=c; history[d]=obj; dirtyDays.add(d); put(col.doc("day-"+d),"day-"+d,{v:JSON.stringify(obj),at:Date.now()}); } }
     gmState={...gmState,last:Date.now()}; LS.set("gmState",gmState); gmErr=""; LS.set("gmErr","");
@@ -1628,7 +1637,10 @@ async function gmInit(){ if(!SA||!window.P87_SB) return;
   try{ for(const k of lastDays(iso(new Date()),40)){ const d=k===date? day : history[k]; if(!d||!Array.isArray(d.ex)||!d.ex.some(e=>e.gid)) continue; const n0=d.ex.length; const nx=gmDropDup(JSON.parse(JSON.stringify(d.ex))); if(nx.length===n0) continue;
       if(k===date){ day.ex=nx; saveDay(); } else { const obj={...d,ex:nx}; history[k]=obj; dirtyDays.add(k); put(col.doc("day-"+k),"day-"+k,{v:JSON.stringify(obj),at:Date.now()}); } } }catch{}
   gmSync(false);
-  document.addEventListener("visibilitychange",()=>{ if(!document.hidden) gmSync(false); }); }
+  document.addEventListener("visibilitychange",()=>{ if(!document.hidden) gmSync(false); });
+  setInterval(()=>{ if(!document.hidden) gmSync(false); },5*60e3); }
+const gmOn = () => !!(SA&&gmState&&gmState.connected);
+let stepsManual=false;
 const gmBase = (k,f) => { const v=lastDays(dayOff(k,-1),14).map(d=>histDay(d)?.gm?.[f]).filter(x=>x!=null); return v.length>=4? v.reduce((a,b)=>a+b,0)/v.length : null; };
 function gmVerdict(g, k){
   const flags=[], rhrB=gmBase(k,"rhr"), sl=g.sleepH??null;
@@ -1829,7 +1841,9 @@ function renderToday(){ try{ renderTiles(); bkInit(); }catch{} try{ renderGmCard
   document.querySelectorAll("[data-nap]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.nap===day.nap))); $("napLateRow").hidden=!day.nap; $("napLate").setAttribute("aria-pressed",String(!!day.napLate));
   $("meYes").setAttribute("aria-pressed",String(day.me===true)); $("meNo").setAttribute("aria-pressed",String(day.me===false));
   if(document.activeElement!==$("stepsToday")) $("stepsToday").value=day.steps||"";
-  $("stepsHint").textContent = day.steps? `${fmt(day.steps)} of ${fmt(T.steps)}${day.stepsAt?` · updated ${hm(day.stepsAt)}`:""}${day.steps>=T.steps?" · done":` · ${fmt(T.steps-day.steps)} to go`}` : `Target ${fmt(T.steps)}. Check in around 1pm and 5pm so there's time to act.`;
+  $("stepsRow").hidden = gmOn() && !stepsManual;
+  if(gmOn()&&!stepsManual){ $("stepsHint").replaceChildren(h("span",{text: day.steps? `👟 ${fmt(day.steps)} of ${fmt(T.steps)} steps from Garmin${day.stepsAt&&date===iso(new Date())?`, synced ${hm(day.stepsAt)}`:""}${day.steps>=T.steps?" · done":` · ${fmt(T.steps-day.steps)} to go`}. ` : `👟 Steps come from Garmin automatically. `}), h("button",{type:"button",class:"v9link",text:"Type them instead",on:{click:()=>{ stepsManual=true; renderToday(); }}})); }
+  else $("stepsHint").textContent = day.steps? `${fmt(day.steps)} of ${fmt(T.steps)}${day.stepsAt?` · updated ${hm(day.stepsAt)}`:""}${day.steps>=T.steps?" · done":` · ${fmt(T.steps-day.steps)} to go`}` : `Target ${fmt(T.steps)}. Check in around 1pm and 5pm so there's time to act.`;
   renderCheckin();
   const sa=day.sleepAssess;
   $("sleepOut").replaceChildren(...(sa? [h("div",{class:"nudge "+(sa.rating==="good"?"good":sa.rating==="poor"?"warn":"info")},h("span",{},h("strong",{text:(sa.rating==="good"?"Good sleep":sa.rating==="poor"?"Poor sleep":"OK sleep")+(sa.hours?` (~${sa.hours} hrs)`:"")+". "}),String(sa.note||"")," ",String(sa.today||"")))] : []));
