@@ -1,4 +1,44 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.webmanifest">
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+/* v129: Garmin, exercise library, barcode, FSANZ */
+.v9new{position:relative;border-color:color-mix(in srgb,var(--protein) 70%,transparent)}
+.v9tag{position:absolute;top:-9px;right:14px;background:var(--protein);color:var(--bg);font:800 10px var(--f-body);letter-spacing:.08em;padding:3px 8px;border-radius:99px}
+.v9eye{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.v9link{border:0;background:none;color:var(--muted);font:600 12.5px var(--f-body);cursor:pointer;padding:2px 0;text-align:left}
+.v9ring{width:104px;height:104px;flex:none;color:var(--ink)}
+.v9grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px 8px;flex:1;min-width:0}
+.v9grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.v9mini .l{font-size:11.5px;color:var(--muted);font-weight:600}.v9mini .v{font:700 17px/1.2 var(--f-display)}.v9mini .s{font-size:11.5px;font-weight:600;color:var(--muted)}
+.v9call{padding:10px 12px;border-radius:12px;background:var(--sunk);font-size:13.5px}.v9call.good{background:color-mix(in srgb,var(--protein) 15%,transparent)}.v9call.good b{color:var(--protein)}.v9call.warn{background:color-mix(in srgb,var(--kcal) 16%,transparent)}.v9call.warn b{color:var(--kcal)}
+.v9ov{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+.v9sheet{background:var(--surface);color:var(--ink);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:10px 16px calc(18px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px}
+.v9grab{width:40px;height:5px;border-radius:9px;background:var(--line);align-self:center}
+.v9h{margin:2px 0 0;font:800 20px var(--f-display)}
+.v9ico{width:34px;height:34px;border-radius:11px;background:var(--sunk);display:grid;place-items:center;flex:none}
+.v9zones{display:flex;height:10px;border-radius:9px;overflow:hidden}
+.v9lib summary{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13px;list-style:none}.v9lib summary::-webkit-details-marker{display:none}
+.v9lib summary img{width:46px;height:34px;object-fit:cover;border-radius:8px;background:#fff;flex:none}
+.v9pics{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:8px;border-radius:12px;overflow:hidden;background:#fff}.v9pics img{width:100%;aspect-ratio:3/2;object-fit:cover;display:block}
+.chip.v9on{background:color-mix(in srgb,var(--protein) 20%,transparent);border-color:transparent;color:var(--protein);font-weight:700}
+.v9cues{margin:6px 0 0;padding-left:18px;font-size:13px;display:grid;gap:3px}
+.v9thumb{width:38px;height:28px;object-fit:cover;border-radius:6px;background:#fff;flex:none}
+.v9kg{display:flex;align-items:center;gap:4px;min-width:0}.v9kg input{min-width:0;flex:1;text-align:center}
+.v9pm{width:28px;height:32px;flex:none;border:1px solid var(--line);background:var(--sunk);color:var(--ink);border-radius:9px;font:700 16px var(--f-body);cursor:pointer;padding:0}
+.v9cam{position:relative;border-radius:18px;overflow:hidden;background:#111;aspect-ratio:4/3}
+.v9cam video{width:100%;height:100%;object-fit:cover;display:block}
+.v9frame{position:absolute;left:12%;right:12%;top:26%;bottom:26%;border:3px solid var(--protein);border-radius:16px}
+.v9scan{position:absolute;left:15%;right:15%;top:50%;height:2px;background:var(--protein);box-shadow:0 0 12px var(--protein)}
+.v9bcst{position:absolute;left:0;right:0;bottom:10px;text-align:center;color:#fff;font:600 13px var(--f-body);text-shadow:0 1px 4px #000}
+.v9camx{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.5);color:#fff;border-radius:50%}
+.v9nut{background:var(--sunk);padding:12px;border-radius:14px}
+.v9src{font:800 10px var(--f-body);letter-spacing:.06em;padding:3px 6px;border-radius:6px;flex:none}.v9src.off{background:#E7C45522;color:#C9A43A}.v9src.fs{background:#5AB0E822;color:var(--blue)}
+.v9sec{display:flex;justify-content:space-between;align-items:center;padding:10px 4px 4px;font:700 12px var(--f-display);text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
+.v9big{font:700 20px var(--f-display)}
+.v9bars{display:grid;grid-template-columns:repeat(14,1fr);gap:4px;align-items:end;height:110px}
+.v9bar{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:2px}
+.v9bar i{width:100%;border-radius:4px 4px 2px 2px;background:#9C8CF0;min-height:2px}.v9bar i.low{background:var(--kcal)}
+.v9bar small{font-size:10px;color:var(--muted)}.v9lift{font-size:11px;min-height:14px}
+:root{--v9v:#9C8CF0}
+</style><link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <meta name="theme-color" content="#0B100E" media="(prefers-color-scheme: dark)">
@@ -10,7 +50,7 @@
 #p87Login input{font:16px var(--f-body);padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
 #p87Login button{font:700 16px var(--f-body);padding:13px;border-radius:999px;border:0;background:var(--accent);color:var(--accent-ink)}
 #bfUpd{position:fixed;z-index:30;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));border:0;border-radius:999px;padding:10px 16px;font:700 14px var(--f-body);background:var(--accent);color:var(--accent-ink);box-shadow:0 8px 24px rgba(0,0,0,.3)}</style>
-<script>window.P87_CONFIG={"url":"https://mjkezdkerunupkzxwycq.supabase.co","anonKey":"sb_publishable_VmHC9OX33YEa8C7IwQ4tMA_FmBuMee3","version":"v128"};</script>
+<script>window.P87_CONFIG={"url":"https://mjkezdkerunupkzxwycq.supabase.co","anonKey":"sb_publishable_VmHC9OX33YEa8C7IwQ4tMA_FmBuMee3","version":"v129"};</script>
 <script src="p87-supabase.js"></script>
 </head><body>
 <title>Burton Fitness</title>
@@ -402,6 +442,7 @@ header.mini nav{margin-top:0}
 <!-- TODAY -->
 <section id="tab-today">
   <div class="tiles" id="tiles"></div>
+  <div id="gmCard"></div>
   <div id="eveCard"></div>
   <div id="balCard"></div>
   <div id="logCheck"></div>
@@ -498,6 +539,7 @@ header.mini nav{margin-top:0}
   </div>
   <p class="note" id="syncNote" style="margin-top:14px"></p>
   <p class="note" id="buildTag" style="margin-top:4px;opacity:.7"></p>
+  <div class="card stack" id="gmSet" hidden style="margin-top:12px"></div>
   <div class="card stack" id="bkCard" style="margin-top:12px"><strong>Backup</strong><p class="note" id="bkNote" style="margin:0">Saves everything in your account (food, workouts, weigh-ins, plan, settings) to one file.</p><div class="row" style="gap:8px;flex-wrap:wrap;justify-content:flex-start"><button type="button" class="btn alt sm" id="bkSave">Download backup</button><button type="button" class="btn sm" id="bkLoad" hidden>Restore from backup</button><input type="file" id="bkPick" accept="application/json,.json" hidden></div></div>
 </section>
 
@@ -525,6 +567,7 @@ header.mini nav{margin-top:0}
     </div>
     <button class="btn alt" id="eoMake" type="button">What can I make? <span class="note" style="font-weight:400">(photo of the fridge or list what's there)</span></button>
     <input id="lblCam" type="file" accept="image/*" capture="environment" hidden><input id="lblPick" type="file" accept="image/*" hidden>
+    <button type="button" class="btn alt" id="bcBtn" hidden>▥ Scan a barcode</button>
     <div id="labelOut"></div>
     <p class="note" id="eoAvail" style="margin:0">Estimates come from Claude and are rough: portions, oil and sauces move them most. Grams, spoons or cups make them sharper.</p>
   </div>
@@ -682,9 +725,10 @@ header.mini nav{margin-top:0}
 
   <h2>Weight</h2>
   <div class="card">
-    <svg class="spark" id="wChart" viewBox="0 0 320 90" preserveAspectRatio="none" role="img" aria-label="Weight trend"></svg>
+    <div class="chips" id="wRange" style="margin-bottom:6px"></div>
+    <svg class="spark" id="wChart" viewBox="0 0 320 130" style="height:150px" preserveAspectRatio="none" role="img" aria-label="Weight trend"></svg>
     <div style="display:flex;justify-content:space-between" class="note"><span id="wX0"></span><span id="wX1"></span></div>
-    <div class="legend"><span><i style="width:8px;height:8px;border-radius:50%;background:var(--protein)"></i>Tuesday official</span><span><i style="width:6px;height:6px;border-radius:50%;background:var(--muted)"></i>bonus</span><span><i style="width:14px;border-top:2px solid var(--ink);opacity:.55"></i>trend</span><span><i style="width:14px;border-top:1px dashed var(--muted)"></i>goal</span></div>
+    <div class="legend"><span><i style="width:8px;height:8px;border-radius:50%;background:var(--protein)"></i>Tuesday official</span><span><i style="width:6px;height:6px;border-radius:50%;background:var(--muted)"></i>bonus</span><span><i style="width:14px;border-top:2px solid var(--ink);opacity:.55"></i>trend</span><span><i style="width:14px;border-top:1px dashed var(--muted)"></i>goal</span><span><i style="width:9px;height:9px;border-radius:50%;border:2px solid var(--kcal)"></i>lowest</span></div>
     <div id="wRead" class="num" style="margin-top:6px;min-height:18px;white-space:normal"></div>
     <div id="wSummary" class="note" style="margin-top:6px"></div>
     <div id="maint" class="note" style="margin-top:6px"></div>
@@ -697,6 +741,8 @@ header.mini nav{margin-top:0}
 
   <h2>Recovery</h2>
   <div class="card stack" id="recCard"></div>
+  <h2>Sleep and lifting</h2>
+  <div class="card stack" id="slLift"></div>
   <h2>Last 7 days</h2>
   <div class="card" id="trend"></div>
   <h2>8 weeks</h2>
@@ -1002,7 +1048,7 @@ const dirtyDays = new Set(); let weekDirty = null; // local edits this session w
 let reviews = [];
 let week = {start:weekStart(date),done:{},extras:[]};
 const busyTick=new Set();
-const BUILD="v128";
+const BUILD="v129";
 let tapLog=[]; const logTap=(m)=>{ tapLog.push(`${new Date().toISOString().slice(11,23)} ${BUILD} ${m}`); tapLog=tapLog.slice(-25); };
 let tab="today", cat="Shakes & pouches", addMeal=mealNow(), estMeal=mealNow(), extraType="Core";
 
@@ -1083,7 +1129,7 @@ function deficitWeeks(){ const end=parseIso(date), st=parseIso(T.start); let day
 const kLo = () => isMaint(date)? baseKLo()+upFor(date) : Math.max(KFLOOR, baseKLo()-carry().kcal), kHi = () => isMaint(date)? baseKHi()+upFor(date) : Math.max(kLo()+100, baseKHi()-carry().kcal);
 const pLo = () => T.pMin+carry().protein, pHi = () => T.pMax+carry().protein;
 function yday(){ const d=new Date(parseIso(date)); d.setDate(d.getDate()-1); return history[iso(d)]; }
-function saveDay(){ dirtyDays.add(date); history[date]=day; writeDay(); renderHead(); renderToday(); if(tab==="weigh") renderTrend(); }
+function saveDay(){ try{ if(day.ex) day.ex=gmDropDup(day.ex); }catch{} dirtyDays.add(date); history[date]=day; writeDay(); renderHead(); renderToday(); if(tab==="weigh") renderTrend(); }
 function setStatus(msg){ const s=$("status"); s.textContent=msg||""; s.hidden=!msg; }
 
 // Pace is always trend weight over the last 4 weeks (kg a week, positive = losing), so every card gives the same verdict.
@@ -1525,7 +1571,239 @@ function bkInit(){ const save=$("bkSave"), load=$("bkLoad"), pick=$("bkPick"), n
       note.replaceChildren(`Backup from ${new Date(b.at).toLocaleString("en-AU")} with ${n} records. Records with the same name here are replaced. `, go);
     }catch(e){ note.textContent=String(e&&e.message||e); } });
 }
-function renderToday(){ try{ renderTiles(); bkInit(); }catch{} try{ renderEve(); }catch{} try{ renderFill(); }catch{} try{ renderExQuick(); renderDayLabels(); }catch{} try{ renderBal(); }catch{} try{ renderLogCheck(); }catch{}
+// ---------- v129: Garmin sync, exercise library, barcode scan, FSANZ food search (the phone app only) ----------
+const SA = !!(window.P87_CONFIG && window.P87_CONFIG.url);
+const _data = {};
+function loadData(name){ return _data[name] || (_data[name] = fetch(`data/${name}.json`).then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }).catch(e=>{ delete _data[name]; throw e; })); }
+const sheet = (kids, onClose) => { const ov=h("div",{class:"v9ov",on:{click:ev=>{ if(ev.target===ov) close(); }}}); const box=h("div",{class:"v9sheet"}); const close=()=>{ ov.remove(); onClose&&onClose(); };
+  box.append(h("div",{class:"v9grab"}),...kids(close)); ov.append(box); document.body.append(ov); return close; };
+
+// ----- Garmin (Personal API through the fit-garmin edge function) -----
+let gmState = LS.get("gmState") || null; // {connected, last}
+async function gmCall(body){ const sb=window.P87_SB; if(!sb) throw new Error("Garmin sync works in the phone app");
+  const {data,error}=await sb.functions.invoke("fit-garmin",{body});
+  if(error){ let msg=error.message; try{ const j=await error.context.json(); msg=j.error||msg; }catch{} throw new Error(msg); } return data; }
+let gmBusy=false, gmErr=LS.get("gmErr")||"";
+const GM_TYPE = t => /tennis|padel|pickleball|squash|badminton/.test(t)? "Tennis" : /strength|weight|indoor_cardio|hiit/.test(t)? "Weights" : /walk|hik/.test(t)? "Walk" : "Other";
+const GM_ICON = {Tennis:"🎾",Weights:"🏋️",Walk:"🚶",Other:"⚡"};
+function gmDropDup(list){ // a lifting session logged in the app wins over the watch's strength activity; its heart rate moves across
+  const lift=list.find(e=>(e.lift||e.plan)&&e.type==="Weights"); if(!lift) return list;
+  const dups=list.filter(e=>e.src==="Garmin"&&e.type==="Weights"&&!e.lift&&!e.plan); if(!dups.length) return list;
+  const g=dups[0]; Object.assign(lift,{gid:g.gid,hr:g.hr,hrMax:g.hrMax,zones:g.zones,gkcal:g.kcal});
+  return list.filter(e=>!dups.includes(e)); }
+function gmApplyTo(obj, g, acts){
+  let n=0; obj.ex??=[]; obj.food??=[];
+  const gm={bb:g.bbHigh??null,bbNow:g.bbNow??null,bbLow:g.bbLow??null,hrv:g.hrv??null,hrvWk:g.hrvWeek??null,hrvSt:g.hrvStatus||null,rhr:g.rhr??null,stress:g.stress??null,slScore:g.sleepScore??null,sleepH:g.sleepH??null,kAct:g.activeKcal??null};
+  for(const k of Object.keys(gm)) if(gm[k]==null) delete gm[k];
+  if(Object.keys(gm).length&&JSON.stringify({...obj.gm,at:0})!==JSON.stringify({...gm,at:0})){ obj.gm={...gm,at:Date.now()}; n++; }
+  if(g.steps&&g.steps>(+obj.steps||0)){ obj.steps=g.steps; obj.stepsSrc="Garmin"; n++; }
+  if(g.sleepH&&(!+obj.sleepH||obj.sleepSrc==="Garmin")&&+obj.sleepH!==g.sleepH){ obj.sleepH=g.sleepH; obj.sleepSrc="Garmin"; n++; }
+  if(g.rhr&&(!obj.rhr||obj.rhrSrc==="Garmin")&&obj.rhr!==g.rhr){ obj.rhr=g.rhr; obj.rhrSrc="Garmin"; n++; }
+  for(const a of acts){ if(obj.ex.some(e=>e.gid===a.gid)) continue; const type=GM_TYPE(a.type);
+    const t=a.start? parseIso(a.date).getTime()+(+a.start.slice(0,2)*60+ +a.start.slice(3,5)+(a.min||0))*60000 : null;
+    obj.ex.push({id:uid(),type,min:Math.max(1,a.min||0),kcal:a.kcal!=null? a.kcal : (a.min||0)*(EX[type]?.per||5),note:a.name||"",src:"Garmin",gid:a.gid,...(t?{t}:{}),...(a.avgHR?{hr:a.avgHR}:{}),...(a.maxHR?{hrMax:a.maxHR}:{}),...(a.zones&&a.zones.some(Boolean)?{zones:a.zones}:{}),...(a.km?{km:a.km}:{}),gNew:1}); n++; }
+  obj.ex=gmDropDup(obj.ex); return n; }
+async function gmSync(force){
+  if(!SA||!gmState||!gmState.connected||gmBusy||!col) return; const last=gmState.last||0;
+  if(!force&&Date.now()-last<45*60e3) return;
+  gmBusy=true; try{ renderGmCard(); }catch{}
+  try{ const to=iso(new Date()), from=last? dayOff(to,-2) : dayOff(to,-13);
+    const r=await gmCall({action:"sync",from,to}); let n=0;
+    for(const [d,g] of Object.entries(r.days||{})){ const acts=(r.activities||[]).filter(a=>a.date===d); if(!Object.keys(g).length&&!acts.length) continue;
+      if(d===date){ const c=gmApplyTo(day,g,acts); if(c){ n+=c; saveDay(); } continue; }
+      const obj=history[d]? JSON.parse(JSON.stringify(history[d])) : {food:[],ex:[],steps:0,water:0}; const c=gmApplyTo(obj,g,acts);
+      if(c){ n+=c; history[d]=obj; dirtyDays.add(d); put(col.doc("day-"+d),"day-"+d,{v:JSON.stringify(obj),at:Date.now()}); } }
+    gmState={...gmState,last:Date.now()}; LS.set("gmState",gmState); gmErr=""; LS.set("gmErr","");
+    if(force) toast(n?"Garmin synced":"Garmin: nothing new");
+  }catch(e){ gmErr=String(e&&e.message||e); LS.set("gmErr",gmErr); if(force) toast("Garmin sync failed: "+gmErr); }
+  finally{ gmBusy=false; try{ renderGmCard(); renderGmSet(); renderToday(); }catch{} } }
+async function gmInit(){ if(!SA||!window.P87_SB) return;
+  try{ const s=await gmCall({action:"status"}); gmState={connected:!!s.connected,last:gmState&&gmState.connected&&s.connected? gmState.last||0 : 0}; LS.set("gmState",gmState); }catch{}
+  try{ renderGmCard(); renderGmSet(); }catch{} gmSync(false);
+  document.addEventListener("visibilitychange",()=>{ if(!document.hidden) gmSync(false); }); }
+const gmBase = (k,f) => { const v=lastDays(dayOff(k,-1),14).map(d=>histDay(d)?.gm?.[f]).filter(x=>x!=null); return v.length>=4? v.reduce((a,b)=>a+b,0)/v.length : null; };
+function gmVerdict(g, k){
+  const flags=[], rhrB=gmBase(k,"rhr"), sl=g.sleepH??null;
+  if(g.bb!=null&&g.bb<40) flags.push(`Body Battery only ${g.bb}`);
+  if(g.hrvSt&&/low|poor|unbalanced/.test(g.hrvSt)) flags.push(`HRV ${g.hrvSt}`);
+  if(sl!=null&&sl<6) flags.push(`${sl} h sleep`);
+  if(rhrB&&g.rhr&&g.rhr>=rhrB+5) flags.push(`resting HR ${g.rhr} (usually ${Math.round(rhrB)})`);
+  if(flags.length>=2) return ["warn","Ease off",`${flags.join(", ")}. Keep today's sets a rep or two short of failure, or swap the session for a walk.`];
+  if(flags.length) return ["","Steady",`${flags[0][0].toUpperCase()+flags[0].slice(1)}. Train as planned, but don't chase PRs.`];
+  return ["good","Green light", g.bb!=null? `Recovered well (Body Battery ${g.bb}). A good day to push the top of your rep ranges.` : "Recovered well. A good day to push the top of your rep ranges."]; }
+function gmRing(v){ const r=40, c=2*Math.PI*r, p=Math.max(0,Math.min(1,(v||0)/100)), NS="http://www.w3.org/2000/svg";
+  const svg=document.createElementNS(NS,"svg"); svg.setAttribute("viewBox","-50 -50 100 100"); svg.setAttribute("class","v9ring");
+  svg.innerHTML=`<circle r="${r}" fill="none" stroke="var(--line)" stroke-width="11"/><circle r="${r}" fill="none" stroke="var(--protein)" stroke-width="11" stroke-linecap="round" stroke-dasharray="${c*p} ${c}" transform="rotate(-90)"/><text y="5" text-anchor="middle" font-size="24" font-weight="800" fill="currentColor" font-family="var(--f-display)">${v==null?"–":v}</text><text y="21" text-anchor="middle" font-size="8.5" font-weight="700" fill="var(--muted)">BATTERY</text>`;
+  return svg; }
+function renderGmCard(){ const el=$("gmCard"); if(!el) return; if(!SA){ el.replaceChildren(); return; }
+  if(!gmState||!gmState.connected){ if(LS.get("gmHide")){ el.replaceChildren(); return; }
+    el.replaceChildren(h("div",{class:"card v9new row",style:"gap:10px;margin-bottom:12px"},h("span",{style:"font-size:22px",text:"⌚"}),h("div",{style:"flex:1;font-size:13.5px"},h("strong",{text:"Connect Garmin"}),h("div",{class:"note",text:"Sleep, HRV, Body Battery, steps and workouts arrive by themselves."})),
+      h("button",{type:"button",class:"btn sm",text:"Set up",on:{click:()=>{ const s=$("gmSet"); if(s){ s.hidden=false; s.scrollIntoView({block:"center",behavior:"smooth"}); } }}}),h("button",{type:"button",class:"x","aria-label":"Hide",text:"×",on:{click:()=>{ LS.set("gmHide",1); renderGmCard(); }}}))); return; }
+  const g=day.gm, today=date===iso(new Date());
+  const head=h("div",{class:"row",style:"justify-content:space-between"},h("span",{class:"v9eye",text:today?"Morning check":"Garmin"}),
+    h("button",{type:"button",class:"v9link",text:gmBusy?"Syncing…":gmState.last?`synced ${hm(gmState.last)} ↻`:"Sync now",...(gmBusy?{disabled:""}:{}),on:{click:()=>gmSync(true)}}));
+  if(!g){ el.replaceChildren(h("div",{class:"card v9new stack",style:"margin-bottom:12px"},h("span",{class:"v9tag",text:"GARMIN · AUTO"}),head,h("p",{class:"note",style:"margin:0",text:gmErr? `Last sync didn't work: ${gmErr}` : today? "Nothing from the watch yet today. Sync it in the Garmin Connect app, then tap Sync now." : "No Garmin data for this day."}))); return; }
+  const v=gmVerdict(g,date), mini=(icon,lab,val,sub,col)=>h("div",{class:"v9mini"},h("div",{class:"l",text:`${icon} ${lab}`}),h("div",{class:"v",text:val}),sub?h("div",{class:"s",style:col?`color:${col}`:"",text:sub}):null);
+  const hrvB=gmBase(date,"hrv"), rhrB=gmBase(date,"rhr");
+  el.replaceChildren(h("div",{class:"card v9new stack",style:"margin-bottom:12px"},h("span",{class:"v9tag",text:"GARMIN · AUTO"}),head,
+    h("div",{class:"row",style:"gap:14px;align-items:center"},gmRing(g.bb),
+      h("div",{class:"v9grid2"},
+        mini("😴","Sleep",g.sleepH!=null?`${Math.floor(g.sleepH)}h ${String(Math.round((g.sleepH%1)*60)).padStart(2,"0")}m`:"–",g.slScore!=null?`score ${g.slScore}`:"","var(--v9v)"),
+        mini("💓","HRV",g.hrv!=null?`${g.hrv} ms`:"–",g.hrvSt||(hrvB&&g.hrv? `${g.hrv>=hrvB?"+":"−"}${Math.abs(Math.round(g.hrv-hrvB))} vs usual`:""),g.hrvSt&&/balanced/.test(g.hrvSt)?"var(--protein)":g.hrvSt?"var(--kcal)":""),
+        mini("❤️","Resting",g.rhr!=null?String(g.rhr):"–",rhrB&&g.rhr? `bpm · ${g.rhr>=rhrB?"+":"−"}${Math.abs(Math.round(g.rhr-rhrB))}` : "bpm"),
+        mini("🔥","Stress",g.stress!=null?String(g.stress):"–",g.stress!=null? (g.stress<26?"low":g.stress<51?"medium":"high") : ""))),
+    today? h("div",{class:"v9call "+v[0]},h("b",{text:v[1]+". "}),v[2]) : null)); }
+function renderGmSet(){ const el=$("gmSet"); if(!el) return; if(!SA){ el.hidden=true; return; }
+  const con=gmState&&gmState.connected; if(con) el.hidden=false;
+  if(con){ el.replaceChildren(h("strong",{text:"Garmin"}),h("p",{class:"note",style:"margin:0",text:`Connected. ${gmState.last?`Last sync ${new Date(gmState.last).toLocaleString("en-AU",{weekday:"short",hour:"numeric",minute:"2-digit"})}.`:"Not synced yet."} The app checks for new data when you open it (at most every 45 minutes).${gmErr?` Last problem: ${gmErr}`:""}`}),
+    h("div",{class:"row",style:"gap:8px;flex-wrap:wrap"},h("button",{type:"button",class:"btn sm",text:gmBusy?"Syncing…":"Sync now",on:{click:()=>gmSync(true)}}),
+      h("button",{type:"button",class:"btn alt sm",text:"Fill in the last 4 weeks",on:{click:async()=>{ gmState={...gmState,last:0}; const to=iso(new Date()); gmBusy=true; try{ const r=await gmCall({action:"sync",from:dayOff(to,-27),to}); gmBusy=false; for(const [d,g] of Object.entries(r.days||{})){ const acts=(r.activities||[]).filter(a=>a.date===d); if(d===date){ if(gmApplyTo(day,g,acts)) saveDay(); continue; } const obj=history[d]? JSON.parse(JSON.stringify(history[d])) : {food:[],ex:[],steps:0,water:0}; if(gmApplyTo(obj,g,acts)){ history[d]=obj; dirtyDays.add(d); put(col.doc("day-"+d),"day-"+d,{v:JSON.stringify(obj),at:Date.now()}); } } gmState={...gmState,last:Date.now()}; LS.set("gmState",gmState); toast("Garmin: last 4 weeks filled in"); }catch(e){ toast("Garmin: "+e.message); } finally{ gmBusy=false; renderGmSet(); renderToday(); } }}}),
+      h("button",{type:"button",class:"btn alt sm",text:"Disconnect",on:{click:async()=>{ try{ await gmCall({action:"disconnect"}); }catch{} gmState={connected:false}; LS.set("gmState",gmState); renderGmSet(); renderGmCard(); toast("Garmin disconnected"); }}})));
+    return; }
+  const inp=h("input",{type:"password",placeholder:"Paste your Garmin Personal API key",autocomplete:"off"});
+  const btn=h("button",{type:"button",class:"btn sm",text:"Connect",on:{click:async()=>{ const k=inp.value.trim(); if(!k){ inp.focus(); return; } btn.disabled=true; btn.textContent="Checking…";
+    try{ await gmCall({action:"connect",key:k}); gmState={connected:true,last:0}; LS.set("gmState",gmState); toast("Garmin connected. Fetching the last 2 weeks…"); renderGmSet(); gmSync(true); }
+    catch(e){ toast("Garmin: "+e.message); btn.disabled=false; btn.textContent="Connect"; } }}});
+  el.replaceChildren(h("strong",{text:"Connect Garmin"}),
+    h("ol",{class:"note",style:"margin:0;padding-left:18px"},h("li",{},"On a computer, sign in at connect.garmin.com."),h("li",{},"Open Settings, then Personal API Key, and tap Create Key. Pick the longest expiry."),h("li",{},"Copy the key and paste it here. It's stored on the server, never on this phone.")),
+    h("div",{class:"row",style:"gap:8px"},inp,btn)); }
+function gmDetail(e){
+  const z=e.zones||[], zt=z.reduce((a,b)=>a+b,0), ZC=["#5AB0E8","#4CC392","#E7C455","#E79B55","#E5604F"];
+  const changed=[["🍽",`+${fmt(e.kcal)} kcal in your energy balance`,"From the watch's heart rate, not an estimate"]];
+  if(e.type==="Tennis"||e.type==="Weights") changed.push(["📈","Counted in your weekly check-in","Sits next to your lifting volume and steps"]);
+  if(e.type==="Tennis") changed.push(["🦵","Legs worked","Tomorrow's morning check weighs it with your HRV and Body Battery"]);
+  sheet(close=>[h("div",{class:"row",style:"justify-content:space-between"},h("div",{},h("span",{class:"v9eye",text:`${parseIso(date).toLocaleDateString("en-AU",{weekday:"long",day:"numeric",month:"short"})} · from Garmin`}),h("h3",{class:"v9h",text:`${GM_ICON[e.type]||""} ${e.note||e.type}`})),h("button",{type:"button",class:"x",text:"×",on:{click:close}})),
+    h("div",{class:"v9grid4"},...[["Time",`${Math.floor(e.min/60)}:${String(e.min%60).padStart(2,"0")}`],["Active",fmt(e.kcal),"kcal"],["Avg HR",e.hr||"–"],["Max",e.hrMax||"–"]].map(([l,v,s])=>h("div",{class:"v9mini"},h("div",{class:"l",text:l}),h("div",{class:"v",text:String(v)}),s?h("div",{class:"s",text:s}):null))),
+    zt? h("div",{},h("div",{class:"v9zones"},...z.map((m,i)=>h("i",{style:`width:${m/zt*100}%;background:${ZC[i]}`}))),h("div",{class:"row note",style:"justify-content:space-between;font-size:12px;margin-top:4px"},...z.map((m,i)=>h("span",{text:`Z${i+1} ${Math.round(m/zt*100)}%`})))) : null,
+    e.km? h("div",{class:"note",text:`${e.km} km`}) : null,
+    h("strong",{style:"margin-top:4px",text:"What it changed"}),
+    ...changed.map(([i,a,b])=>h("div",{class:"row",style:"gap:10px"},h("span",{class:"v9ico",text:i}),h("div",{},h("div",{style:"font-weight:700;font-size:14px",text:a}),h("div",{class:"note",text:b}))))]); }
+
+// ----- exercise library (free-exercise-db, public domain) -----
+const EXIMG="https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/";
+let exLib=null, exLibReq=false; const exLibName=new Map();
+const EX_ALIAS=[[/single.?arm.*pulldown/,"One_Arm_Lat_Pulldown"],[/pulldown/,"Wide-Grip_Lat_Pulldown"],[/assisted pull.?up/,"Band_Assisted_Pull-Up"],
+  [/low.?incline db bench|incline db press|incline dumbbell press/,"Incline_Dumbbell_Press"],[/incline machine press/,"Leverage_Incline_Chest_Press"],[/smith incline/,"Smith_Machine_Incline_Bench_Press"],[/smith flat/,"Smith_Machine_Bench_Press"],[/incline barbell bench/,"Barbell_Incline_Bench_Press_-_Medium_Grip"],[/decline db press/,"Decline_Dumbbell_Bench_Press"],
+  [/machine chest press/,"Leverage_Chest_Press"],[/flat db|db bench press/,"Dumbbell_Bench_Press"],[/barbell or cable row/,"Bent_Over_Barbell_Row"],[/low.?to.?high cable fly/,"Incline_Cable_Flye"],[/incline db fly/,"Incline_Dumbbell_Flyes"],
+  [/reverse pec deck/,"Reverse_Machine_Flyes"],[/pec deck/,"Butterfly"],[/cable rear delt fly/,"Cable_Rear_Delt_Fly"],[/rear delt fl/,"Reverse_Flyes"],[/face pull/,"Face_Pull"],[/band pull.?apart/,"Band_Pull_Apart"],
+  [/preacher curl/,"Preacher_Curl"],[/cable rope hammer/,"Cable_Hammer_Curls_-_Rope_Attachment"],[/cross.?body/,"Cross_Body_Hammer_Curl"],[/hammer curl/,"Hammer_Curls"],[/incline db curl/,"Incline_Dumbbell_Curl"],[/ez bar curl/,"Close-Grip_EZ_Bar_Curl"],[/cable curl/,"Standing_Biceps_Cable_Curl"],
+  [/rope pushdown/,"Triceps_Pushdown_-_Rope_Attachment"],[/pushdown/,"Triceps_Pushdown"],[/overhead cable triceps/,"Cable_Rope_Overhead_Triceps_Extension"],[/db overhead triceps/,"Standing_Dumbbell_Triceps_Extension"],[/skull/,"EZ-Bar_Skullcrusher"],
+  [/machine dip/,"Dip_Machine"],[/chair dip/,"Bench_Dips"],[/^dips/,"Dips_-_Triceps_Version"],
+  [/hanging leg raise/,"Hanging_Leg_Raise"],[/cable crunch/,"Cable_Crunch"],[/decline crunch/,"Decline_Crunch"],[/machine crunch/,"Ab_Crunch_Machine"],[/reverse crunch/,"Reverse_Crunch"],[/ab wheel/,"Barbell_Ab_Rollout_-_On_Knees"],[/russian twist/,"Russian_Twist"],[/dead bug/,"Dead_Bug"],[/woodchop/,"Standing_Cable_Wood_Chop"],[/pallof/,"Pallof_Press"],[/^plank/,"Plank"],
+  [/hack squat/,"Hack_Squat"],[/smith machine squat/,"Smith_Machine_Squat"],[/goblet squat(?! hold)/,"Goblet_Squat"],[/bulgarian|split squat/,"Split_Squat_with_Dumbbells"],[/db step.?up/,"Dumbbell_Step_Ups"],
+  [/romanian|\brdl/,"Romanian_Deadlift"],[/leg extension/,"Leg_Extensions"],[/seated leg curl/,"Seated_Leg_Curl"],[/lying leg curl/,"Lying_Leg_Curls"],[/swiss ball leg curl/,"Ball_Leg_Curl"],[/pull.?through/,"Pull_Through"],
+  [/leg press calf/,"Calf_Press_On_The_Leg_Press_Machine"],[/seated calf/,"Seated_Calf_Raise"],[/smith machine calf/,"Smith_Machine_Calf_Raise"],[/^leg press/,"Leg_Press"],
+  [/cable lateral/,"Cable_Seated_Lateral_Raise"],[/incline lateral/,"One-Arm_Incline_Lateral_Raise"],[/lateral raise/,"Side_Lateral_Raise"],[/db shoulder press/,"Dumbbell_Shoulder_Press"],[/machine shoulder press/,"Machine_Shoulder_Military_Press"],
+  [/cable external rotation/,"External_Rotation_with_Cable"],[/db shrug/,"Dumbbell_Shrug"],[/barbell shrug/,"Barbell_Shrug"],[/cable shrug/,"Cable_Shrugs"],[/machine shrug/,"Leverage_Shrug"],
+  [/single.?arm db row/,"One-Arm_Dumbbell_Row"],[/single.?arm cable row/,"Seated_One-arm_Cable_Pulley_Rows"],[/seated cable row/,"Seated_Cable_Rows"],[/machine row|chest.?supported row/,"Leverage_Iso_Row"],
+  [/back extension/,"Hyperextensions_Back_Extensions"],[/suitcase carry|farmer/,"Farmers_Walk"],[/push.?ups?\b/,"Pushups"],[/child'?s pose/,"Childs_Pose"],[/world'?s greatest/,"Worlds_Greatest_Stretch"],[/cat.?cow/,"Cat_Stretch"]];
+const exNorm = s => s.toLowerCase().replace(/\(.*?\)/g," ").replace(/\bdb\b/g,"dumbbell").replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(Boolean).map(w=>w.replace(/(es|s)$/,"")).sort().join(" ");
+function exLibLoad(){ if(exLib||exLibReq||!SA) return; exLibReq=true;
+  loadData("exlib").then(a=>{ exLib=new Map(a.map(r=>[r[0],{id:r[0],name:r[1],pri:r[2],sec:r[3],eq:r[4],cues:r[5],n:r[6]}])); for(const r of exLib.values()) exLibName.set(exNorm(r.name),r); try{ if(tab==="move") renderLift(); }catch{} })
+    .catch(()=>{ exLibReq=false; }); }
+function libFor(name){ if(!exLib) return null; const n=String(name||"").toLowerCase();
+  for(const [re,id] of EX_ALIAS) if(re.test(n)) return exLib.get(id)||null;
+  return exLibName.get(exNorm(n))||null; }
+const MUS = m => m.replace(/^./,c=>c.toUpperCase());
+const libOpen = new Set(LS.get("libOpen")||[]);
+function libBlock(e){ if(!SA) return null; exLibLoad(); const r=libFor(e.name); if(!r) return null; const k=exKey(e.name);
+  const d=h("details",{class:"v9lib"},h("summary",{},h("img",{src:EXIMG+r.id+"/0.jpg",alt:"",loading:"lazy"}),h("span",{},h("b",{text:"How it looks"}),h("span",{class:"note",text:" · "+[...r.pri,...r.sec].slice(0,3).map(MUS).join(", ")}))),
+    h("div",{class:"v9pics"},...Array.from({length:Math.min(2,r.n)},(_,i)=>h("img",{src:`${EXIMG}${r.id}/${i}.jpg`,alt:`${r.name}, ${i?"end":"start"} position`,loading:"lazy"}))),
+    h("div",{class:"chips",style:"margin-top:8px"},...r.pri.map(m=>h("span",{class:"chip v9on",text:MUS(m)})),...r.sec.map(m=>h("span",{class:"chip",text:MUS(m)}))),
+    r.cues.length? h("ol",{class:"v9cues"},...r.cues.map(c=>h("li",{text:c}))) : null,
+    h("div",{class:"note",style:"font-size:11px",text:`Library: ${r.name} · free-exercise-db (public domain)`}));
+  if(libOpen.has(k)) d.open=true; d.addEventListener("toggle",()=>{ d.open? libOpen.add(k) : libOpen.delete(k); LS.set("libOpen",[...libOpen].slice(-40)); });
+  return d; }
+const libThumb = name => { const r=SA&&libFor(name); return r? h("img",{class:"v9thumb",src:EXIMG+r.id+"/0.jpg",alt:"",loading:"lazy"}) : null; };
+function kgStep(e,kg){ const v=parseFloat(kg.value)||0; return /\bdb\b|dumbbell/i.test(e.name)? (v<10?1:2) : v<10? 1 : 2.5; }
+function kgStepper(e,kg){ if(!SA) return kg; const bump=dir=>{ const st=kgStep(e,kg), v=parseFloat(kg.value); const nv=Math.max(0,Math.round(((isFinite(v)?v:0)+dir*st)*100)/100); kg.value=String(nv); kg.dispatchEvent(new Event("change")); };
+  return h("span",{class:"v9kg"},h("button",{type:"button",class:"v9pm","aria-label":"Less weight",text:"−",on:{click:()=>bump(-1)}}),kg,h("button",{type:"button",class:"v9pm","aria-label":"More weight",text:"+",on:{click:()=>bump(1)}})); }
+
+// ----- barcode scan (camera + Open Food Facts) -----
+const bcFmt = x => Math.round(x*10)/10;
+async function bcLookup(code){
+  const hit=LS.get("bc:"+code); if(hit&&Date.now()-hit.at<30*864e5) return hit.p;
+  const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,product_name_en,generic_name,brands,quantity,serving_size,serving_quantity,nutriments&app_name=BurtonFitness`);
+  if(r.status===404) return null; if(!r.ok) throw new Error("Open Food Facts didn't answer ("+r.status+")");
+  const j=await r.json(); if(j.status===0||!j.product) return null; const p=j.product, n=p.nutriments||{};
+  const kcal=n["energy-kcal_100g"]??(n["energy_100g"]!=null? n["energy_100g"]/4.184 : null);
+  if(kcal==null&&n.proteins_100g==null) return {code,name:p.product_name_en||p.product_name||"",brand:p.brands||"",noNut:true};
+  const out={code,name:(p.product_name_en||p.product_name||p.generic_name||"Unnamed product").trim(),brand:(p.brands||"").split(",")[0].trim(),qty:p.quantity||"",
+    serve:+p.serving_quantity>0? +p.serving_quantity : null, serveTxt:p.serving_size||"",
+    per:{k:+kcal||0,p:+n.proteins_100g||0,c:+n.carbohydrates_100g||0,f:+n.fat_100g||0,sf:n["saturated-fat_100g"]!=null?+n["saturated-fat_100g"]:null,fib:n.fiber_100g!=null?+n.fiber_100g:null,na:n.sodium_100g!=null?Math.round(+n.sodium_100g*1000):null}};
+  LS.set("bc:"+code,{at:Date.now(),p:out}); return out; }
+function bcScan(){
+  let stream=null, stop=false, timer=null;
+  const video=h("video",{playsinline:"",muted:"",autoplay:""}); video.muted=true;
+  const status=h("div",{class:"v9bcst",text:"Starting the camera…"});
+  const manual=h("input",{type:"text",inputmode:"numeric",placeholder:"Or type the barcode number",style:"flex:1"});
+  const res=h("div",{class:"stack",style:"gap:10px"});
+  const end=()=>{ stop=true; clearTimeout(timer); if(stream) stream.getTracks().forEach(t=>t.stop()); };
+  const close=sheet(cl=>[h("div",{class:"v9cam"},video,h("div",{class:"v9frame"}),h("div",{class:"v9scan"}),status,h("button",{type:"button",class:"x v9camx","aria-label":"Close",text:"×",on:{click:cl}})),
+    res,h("div",{class:"row",style:"gap:8px"},manual,h("button",{type:"button",class:"btn alt sm",text:"Look up",on:{click:()=>{ const c=manual.value.replace(/\D/g,""); if(c.length>=6) found(c); }}}))],end);
+  const found=async code=>{ end(); status.textContent=`Found ${code} · looking it up…`; res.replaceChildren(h("p",{class:"note",text:"Looking it up in Open Food Facts…"}));
+    try{ const p=await bcLookup(code); status.textContent=`Barcode ${code}`; showProduct(p,code); }
+    catch(e){ res.replaceChildren(h("p",{class:"note",text:`Couldn't look it up: ${e.message}. Check you're online and try again.`})); } };
+  const showProduct=(p,code)=>{
+    if(!p||p.noNut){ res.replaceChildren(h("p",{style:"margin:0",text:p&&p.name? `${p.name} is in Open Food Facts, but without nutrition numbers.` : "That product isn't in Open Food Facts yet."}),
+      h("button",{type:"button",class:"btn",text:"Snap the label instead",on:{click:()=>{ close(); const i=$("lblCam"); if(i){ i.value=""; i.click(); } }}})); return; }
+    let grams=p.serve||100, meal=addMeal||mealNow();
+    const calc=()=>{ const m=grams/100, q=p.per; return {p:Math.round(q.p*m*10)/10,k:Math.round(q.k*m),c:bcFmt(q.c*m),f:bcFmt(q.f*m),sf:q.sf!=null?bcFmt(q.sf*m):null,fib:q.fib!=null?bcFmt(q.fib*m):null,na:q.na!=null?Math.round(q.na*m):null}; };
+    const nut=h("div",{class:"v9grid4 v9nut"}), after=h("div",{class:"v9call good"}), gIn=h("input",{type:"number",inputmode:"decimal",value:String(grams),style:"width:80px","aria-label":"Grams"});
+    const amt=h("div",{class:"chips"}), meals=h("div",{class:"chips"});
+    const draw=()=>{ const v=calc(); nut.replaceChildren(...[["Protein",v.p+"g","var(--protein)"],["Calories",fmt(v.k),"var(--kcal)"],["Carbs",v.c+"g",""],["Fat",v.f+"g",""]].map(([l,x,c])=>h("div",{class:"v9mini"},h("div",{class:"l",style:c?`color:${c}`:"",text:l}),h("div",{class:"v",text:x}))));
+      const t=totals(); after.replaceChildren("After this: ",h("b",{text:`${fmt(t.p+v.p)} / ${fmt(pLo())}g`})," protein · ",h("b",{text:fmt(t.k+v.k)})," kcal");
+      amt.replaceChildren(...[p.serve?[p.serve,`1 serve (${p.serve}g)`]:null,p.serve?[p.serve/2,"½ serve"]:null,[100,"100 g"]].filter(Boolean).map(([g,l])=>h("button",{type:"button",class:"chip","aria-pressed":String(grams===g),text:l,on:{click:()=>{ grams=g; gIn.value=String(g); draw(); }}})));
+      meals.replaceChildren(...MEALS.map(m=>h("button",{type:"button",class:"chip","aria-pressed":String(meal===m),text:m,on:{click:()=>{ meal=m; draw(); }}}))); };
+    gIn.addEventListener("input",()=>{ const g=parseFloat(gIn.value); if(g>0&&g<5000){ grams=g; draw(); } });
+    res.replaceChildren(h("div",{class:"row",style:"gap:10px"},h("div",{class:"v9ico",style:"font-size:22px",text:"🛒"}),h("div",{style:"flex:1;min-width:0"},h("b",{text:p.name}),h("div",{class:"note",text:[p.brand,p.qty].filter(Boolean).join(" · ")})),h("span",{class:"v9src off",text:"OPEN FOOD FACTS"})),
+      nut,h("div",{class:"row",style:"gap:8px;justify-content:space-between;flex-wrap:wrap"},h("b",{text:"Amount"}),h("span",{class:"row",style:"gap:6px"},amt,gIn,h("span",{class:"note",text:"g"}))),
+      h("div",{class:"row",style:"gap:8px;justify-content:space-between;flex-wrap:wrap"},h("b",{text:"Meal"}),meals),after,
+      h("button",{type:"button",class:"btn",text:"Log it",on:{click:()=>{ const v=calc(); addFood({name:`${p.brand&&!p.name.toLowerCase().includes(p.brand.toLowerCase())?p.brand+" ":""}${p.name} (${Math.round(grams)}g)`,p:v.p,k:v.k,...(v.na!=null?{na:v.na}:{}),...(v.fib!=null?{fib:v.fib}:{}),...(v.sf!=null?{sf:v.sf}:{})},meal,"Barcode"); close(); toast(`Logged to ${meal}`); }}}),
+      h("p",{class:"note",style:"margin:0;font-size:11px",text:"Product data © Open Food Facts contributors, ODbL. Check it against the pack if something looks off."}));
+    draw(); };
+  (async()=>{
+    if(!("BarcodeDetector" in window)){ status.textContent="This browser can't read barcodes. Type the number below."; return; }
+    try{ stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment",width:{ideal:1280}}}); if(stop){ end(); return; } video.srcObject=stream; await video.play(); }
+    catch{ status.textContent="Camera blocked. Allow it in the browser, or type the number below."; return; }
+    const det=new BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e","code_128"]}); status.textContent="Point at the barcode";
+    const tick=async()=>{ if(stop) return; try{ const b=await det.detect(video); const c=b.find(x=>/^\d{6,14}$/.test(x.rawValue)); if(c){ found(c.rawValue); return; } }catch{} timer=setTimeout(tick,180); };
+    tick(); })();
+}
+
+// ----- Australian Food Composition Database (FSANZ, Release 3), per 100 g -----
+let afcd=null, afcdReq=false, afcdOpen=null;
+function afcdLoad(){ if(afcd||afcdReq||!SA) return; afcdReq=true; loadData("afcd").then(a=>{ afcd=a.map(r=>({key:r[0],name:r[1],p:r[2],k:r[3],c:r[4],f:r[5],fib:r[6],na:r[7],sf:r[8],lc:r[1].toLowerCase()})); try{ renderFoods(); }catch{} }).catch(()=>{ afcdReq=false; }); }
+function afcdSearch(q){ if(!afcd) return []; const ws=q.toLowerCase().split(/[\s,]+/).filter(w=>w.length>=2); if(!ws.length) return [];
+  const stem=w=>w.replace(/(ies)$/,"y").replace(/(es|s)$/,"");
+  return afcd.filter(r=>ws.every(w=>r.lc.includes(stem(w)))).map(r=>({r,s:(r.lc.startsWith(stem(ws[0]))?0:1)*1000+r.name.length})).sort((a,b)=>a.s-b.s).slice(0,12).map(x=>x.r); }
+function afcdBlock(q){ if(!SA||q.length<3) return []; afcdLoad(); if(!afcd) return [h("div",{class:"note",style:"padding:8px 4px",text:"Loading the Australian food database…"})];
+  const rows=afcdSearch(q); if(!rows.length) return [];
+  const out=[h("div",{class:"v9sec"},h("span",{text:"Australian food database"}),h("span",{class:"v9src fs",text:"FSANZ"}))];
+  for(const r of rows){ const open=afcdOpen===r.key;
+    out.push(h("button",{type:"button",class:"food",on:{click:()=>{ afcdOpen=open?null:r.key; renderFoods(); }}},h("div",{class:"nm",style:"flex:1;min-width:0"},h("div",{text:r.name}),h("div",{class:"num"},"per 100 g · ",h("span",{class:"pp",text:r.p+"g"})," · ",h("span",{class:"kk",text:fmt(r.k)+" kcal"}))),h("span",{class:"ratio "+ratioClass(r.p,r.k),title:"Protein per 100 kcal",text:ratioText(r.p,r.k)}),h("span",{class:"plus","aria-hidden":"true",text:open?"−":"+"})));
+    if(open){ let g=+LS.get("afcdG:"+r.key)||150; const res=h("div",{class:"row",style:"gap:14px;align-items:baseline"}), gIn=h("input",{type:"number",inputmode:"decimal",value:String(g),style:"width:76px","aria-label":"Grams"}), chips=h("div",{class:"chips"});
+      const v=()=>({p:Math.round(r.p*g/10)/10,k:Math.round(r.k*g/100),na:Math.round(r.na*g/100),fib:Math.round(r.fib*g/10)/10,sf:Math.round(r.sf*g/10)/10});
+      const draw=()=>{ const x=v(); res.replaceChildren(h("span",{},h("b",{class:"v9big",style:"color:var(--protein)",text:x.p+"g"})," protein"),h("span",{},h("b",{class:"v9big",style:"color:var(--kcal)",text:fmt(x.k)})," kcal"));
+        chips.replaceChildren(...[50,100,150,180,200,250].map(n=>h("button",{type:"button",class:"chip","aria-pressed":String(g===n),text:n+"g",on:{click:()=>{ g=n; gIn.value=String(n); draw(); }}}))); };
+      gIn.addEventListener("input",()=>{ const n=parseFloat(gIn.value); if(n>0&&n<3000){ g=n; draw(); } });
+      out.push(h("div",{class:"card stack v9new",style:"gap:8px;margin:2px 0 6px"},chips,h("div",{class:"row",style:"gap:8px;justify-content:space-between;flex-wrap:wrap"},res,h("span",{class:"row",style:"gap:6px"},gIn,h("span",{class:"note",text:"g"}),
+        h("button",{type:"button",class:"btn sm",text:`Add to ${addMeal}`,on:{click:()=>{ const x=v(); LS.set("afcdG:"+r.key,g); addFood({name:`${r.name} (${Math.round(g)}g)`,p:x.p,k:x.k,na:x.na,fib:x.fib,sf:x.sf},addMeal,"FSANZ"); afcdOpen=null; renderFoods(); toast(`Added to ${addMeal}`); }}}))))); draw(); } }
+  out.push(h("p",{class:"note",style:"font-size:11px;margin:4px 0 0",text:"Values per 100 g from the Australian Food Composition Database Release 3, Food Standards Australia New Zealand (CC BY-SA 3.0 AU). Australian data: may not suit foods from elsewhere."}));
+  return out; }
+
+// ----- sleep against lifting (Progress) -----
+function renderSlLift(){ const el=$("slLift"); if(!el) return; const today=iso(new Date()), ks=lastDays(today,14).reverse();
+  const liftD=new Set(Object.values(lifts).filter(s=>s&&s.date&&s.status!=="active"&&(s.ex||[]).some(e=>(e.log||[]).some(x=>x.done))).map(s=>s.date));
+  const rows=ks.map(k=>{ const d=histDay(k)||{}; return {k,sl:+d.sleepH||(d.gm&&d.gm.sleepH)||0,bb:d.gm&&d.gm.bb,lift:liftD.has(k)}; });
+  if(rows.filter(r=>r.sl).length<3){ el.replaceChildren(h("p",{class:"note",style:"margin:0",text:"Sleep hours from Garmin (or typed on Today) build a two-week picture here, with your lifting days marked."})); return; }
+  const mx=10, bars=h("div",{class:"v9bars"},...rows.map(r=>h("div",{class:"v9bar",title:`${short(r.k)}: ${r.sl||"–"} h${r.lift?" · lifted":""}`},h("span",{class:"v9lift",text:r.lift?"🏋️":""}),h("i",{class:r.sl&&r.sl<6.5?"low":"",style:`height:${Math.min(100,(r.sl||0)/mx*100)}%`}),h("small",{text:parseIso(r.k).toLocaleDateString("en-AU",{weekday:"narrow"})}))));
+  const avg=a=>a.length? a.reduce((x,y)=>x+y,0)/a.length : null;
+  const before=avg(rows.filter(r=>r.lift&&r.sl).map(r=>r.sl)), other=avg(rows.filter(r=>!r.lift&&r.sl).map(r=>r.sl));
+  const bbL=avg(rows.filter(r=>r.lift&&r.bb!=null).map(r=>r.bb));
+  el.replaceChildren(bars,h("p",{class:"note",style:"margin:6px 0 0;color:var(--ink)",text: before!=null&&other!=null? `You slept ${before.toFixed(1)} h before lifting days and ${other.toFixed(1)} h before the others${bbL!=null?`; Body Battery averaged ${Math.round(bbL)} on lifting days`:""}.` : "Lifting days are marked 🏋️. Bars under 6.5 h are orange."})); }
+
+function renderToday(){ try{ renderTiles(); bkInit(); }catch{} try{ renderGmCard(); renderGmSet(); }catch{} try{ renderEve(); }catch{} try{ renderFill(); }catch{} try{ renderExQuick(); renderDayLabels(); }catch{} try{ renderBal(); }catch{} try{ renderLogCheck(); }catch{}
   renderStreaks();
   { const rank={warn:0,info:1,good:2}; const all=nudges().map((n,i)=>[...n,i]).sort((a,b)=>(rank[a[0]]-rank[b[0]])||(a[2]-b[2])); const cap=3, shown=nudgeOpen?all:all.slice(0,cap);
     const nl=$("nudges"), mb=$("nudgeMore"); if(nl&&mb){ nl.replaceChildren(...shown.map(([c,txt])=>h("li",{class:"nudge "+c,text:txt})));
@@ -1569,7 +1847,7 @@ function renderToday(){ try{ renderTiles(); bkInit(); }catch{} try{ renderEve();
   try{ renderLater(); }catch{}
   try{ renderBatchToday(); }catch{}
   const rows=day.ex.map(e=>h("div",{class:"row"},
-    h("div",{class:"nm"},h("div",{style:"display:flex;align-items:center;gap:6px;flex-wrap:wrap"},e.type+" ·",(()=>{ const inp=h("input",{type:"number",inputmode:"numeric",value:String(e.min),"aria-label":e.type+" minutes",style:"width:64px;padding:4px 6px"}); inp.addEventListener("change",()=>{ const m=parseInt(inp.value); if(m>0){ e.min=m; e.kcal=m*(EX[e.type]?.per||5); saveDay(); toast("Duration updated"); } }); return inp; })(),"min"),e.note?h("small",{text:e.note}):null,e.t?h("small",{text:"Finished "+hm(e.t)}):null),
+    h("div",{class:"nm"},h("div",{style:"display:flex;align-items:center;gap:6px;flex-wrap:wrap"},e.type+" ·",(()=>{ const inp=h("input",{type:"number",inputmode:"numeric",value:String(e.min),"aria-label":e.type+" minutes",style:"width:64px;padding:4px 6px"}); inp.addEventListener("change",()=>{ const m=parseInt(inp.value); if(m>0){ e.min=m; e.kcal=m*(EX[e.type]?.per||5); saveDay(); toast("Duration updated"); } }); return inp; })(),"min"),e.note?h("small",{text:e.note}):null,e.t?h("small",{text:"Finished "+hm(e.t)}):null,e.gid? h("button",{type:"button",class:"v9link",style:"align-self:flex-start;font-size:12px",text:`⌚ Garmin${e.hr?` · avg HR ${e.hr}`:""}${e.hrMax?` · max ${e.hrMax}`:""} ›`,on:{click:()=>gmDetail(e)}}) : null),
     h("div",{class:"num",text:`~${fmt(e.kcal)} kcal`}),
     h("button",{class:"x","aria-label":"Remove session",text:"×",on:{click:()=>{day.ex=day.ex.filter(x=>x.id!==e.id);saveDay();}}})));
   if(day.steps) rows.push(h("div",{class:"row"},h("div",{class:"nm"},h("div",{text:`${fmt(day.steps)} steps`}),h("small",{text:day.steps>=T.steps?"Step goal hit":`${fmt(T.steps-day.steps)} short of ${fmt(T.steps)}`})),h("div",{class:"num",text:`~${fmt(day.steps*0.04)} kcal`})));
@@ -1827,7 +2105,8 @@ function renderFoods(){
     PROCESSED.test(f.name)? h("span",{class:"ratio pm",title:"Processed meat",text:"Processed"}) : null,
     h("span",{class:"ratio "+ratioClass(f.p,f.k),title:"Protein per 100 kcal",text:ratioText(f.p,f.k)}),
     h("span",{class:"plus","aria-hidden":"true",text:"+"})
-  )) : [h("div",{class:"empty",text:"No match. Type it in the box at the top and Claude will estimate it."})]));
+  )) : (q&&SA&&q.length>=3? [] : [h("div",{class:"empty",text:"No match. Type it in the box at the top and Claude will estimate it."})])));
+  if(q) $("foodList").append(...afcdBlock(q));
   if(cat==="My meals"&&!q) $("foodList").append(h("div",{class:"row"},h("span",{class:"note",text:"Remove a saved meal:"}),...meals.map(m=>h("button",{type:"button",class:"chip",text:`× ${m.name}`,on:{click:()=>{ meals=meals.filter(x=>x.name!==m.name); writeMeals(); renderFoods(); }}}))));
 }
 
@@ -1890,7 +2169,7 @@ async function loadWeek(){
 
 // ---------- weights ----------
 function renderWeights(){
-  const w=[...weights].sort((a,b)=>a.d<b.d?-1:1);
+  let w=[...weights].sort((a,b)=>a.d<b.d?-1:1);
   $("wList").replaceChildren(...(w.length? [...w].reverse().map((x,i,arr)=>{ if(!wAll&&i>=6) return null;
     const prev=x.official? arr.slice(i+1).find(y=>y.official) : null; const ch=prev? x.kg-prev.kg : null;
     return h("div",{class:"row"},h("div",{class:"nm"},h("div",{text:parseIso(x.d).toLocaleDateString("en-AU",{weekday:"short",day:"numeric",month:"short"})}),h("small",{text:(x.official?"Official":"Bonus")+(x.d<T.start?" · before start":"")})),
@@ -1901,21 +2180,25 @@ function renderWeights(){
   const svg=$("wChart"); svg.replaceChildren(); const NS="http://www.w3.org/2000/svg";
   if(w.length<2){ svg.hidden=true; $("wSummary").textContent = w.length?"Add a second weigh-in to see your trend.":""; return; }
   svg.hidden=false;
+  { const RG={"6w":42,"3m":91,"1y":365,"All":0}; let rg=LS.get("wRange")||"3m"; if(!(rg in RG)) rg="3m";
+    const el=$("wRange"); if(el) el.replaceChildren(...Object.keys(RG).map(k=>h("button",{type:"button",class:"chip","aria-pressed":String(k===rg),text:k,on:{click:()=>{ LS.set("wRange",k); renderWeights(); }}})));
+    if(RG[rg]){ const cut=dayOff(iso(new Date()),-RG[rg]); const ww=w.filter(x=>x.d>=cut); if(ww.length>=2) w=ww; } }
   const xs=w.map(x=>parseIso(x.d).getTime()), ys=w.map(x=>x.kg);
   const lo=Math.min(...ys), hi=Math.max(...ys); const showGoal=T.goal&&T.goal>lo-4;
   const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(lo,showGoal?T.goal:lo)-.4,y1=hi+.4;
-  const X=t=>10+(t-x0)/(x1-x0||1)*300, Y=v=>8+(1-(v-y0)/(y1-y0))*74;
+  const X=t=>10+(t-x0)/(x1-x0||1)*300, Y=v=>8+(1-(v-y0)/(y1-y0))*114;
   $("wX0").textContent=short(w[0].d); $("wX1").textContent=short(w.at(-1).d);
   const mk=(n,a)=>{const e=document.createElementNS(NS,n); for(const k in a) e.setAttribute(k,a[k]); svg.append(e); return e;};
   if(showGoal) mk("line",{x1:0,x2:320,y1:Y(T.goal),y2:Y(T.goal),stroke:"var(--muted)","stroke-dasharray":"3 3","stroke-width":1,"vector-effect":"non-scaling-stroke"});
-  const st=parseIso(T.start).getTime(); if(st>x0&&st<x1) mk("line",{x1:X(st),x2:X(st),y1:4,y2:84,stroke:"var(--kcal)","stroke-width":1.5,"vector-effect":"non-scaling-stroke"});
+  const st=parseIso(T.start).getTime(); if(st>x0&&st<x1) mk("line",{x1:X(st),x2:X(st),y1:4,y2:124,stroke:"var(--kcal)","stroke-width":1.5,"vector-effect":"non-scaling-stroke"});
   const off=w.filter(x=>x.official);
   const line=(off.length>=2?off:w).map(x=>`${X(parseIso(x.d).getTime()).toFixed(1)},${Y(x.kg).toFixed(1)}`);
-  mk("path",{d:`M${line[0]} L${line.join(" L")} L${line.at(-1).split(",")[0]},82 L${line[0].split(",")[0]},82Z`,fill:"var(--protein-soft)"});
+  mk("path",{d:`M${line[0]} L${line.join(" L")} L${line.at(-1).split(",")[0]},122 L${line[0].split(",")[0]},122Z`,fill:"var(--protein-soft)"});
   mk("polyline",{points:line.join(" "),fill:"none",stroke:"var(--protein)","stroke-width":2,"vector-effect":"non-scaling-stroke"});
   for(const x of w) mk("circle",{cx:X(parseIso(x.d).getTime()),cy:Y(x.kg),r:x.official?3.2:2.2,fill:x.official?"var(--protein)":"var(--muted)"});
+  { const lw=w.reduce((a,x)=>x.kg<a.kg?x:a); mk("circle",{cx:X(parseIso(lw.d).getTime()),cy:Y(lw.kg),r:6.5,fill:"none",stroke:"var(--kcal)","stroke-width":2,"vector-effect":"non-scaling-stroke"}); }
   { const ts=trendSeries(); if(ts.length>=3) mk("polyline",{points:ts.map(x=>`${X(parseIso(x.d).getTime()).toFixed(1)},${Y(x.tr).toFixed(1)}`).join(" "),fill:"none",stroke:"var(--ink)","stroke-width":1.5,"stroke-dasharray":"1 0","vector-effect":"non-scaling-stroke",opacity:"0.55"}); }
-  { const cur=mk("line",{x1:0,x2:0,y1:4,y2:84,stroke:"var(--ink)","stroke-width":1,"vector-effect":"non-scaling-stroke",opacity:"0"}); const ts=trendSeries();
+  { const cur=mk("line",{x1:0,x2:0,y1:4,y2:124,stroke:"var(--ink)","stroke-width":1,"vector-effect":"non-scaling-stroke",opacity:"0"}); const ts=trendSeries();
     const show=x=>{ cur.setAttribute("x1",X(parseIso(x.d).getTime())); cur.setAttribute("x2",X(parseIso(x.d).getTime())); cur.setAttribute("opacity","0.5"); const tr=trendAt(ts,x.d);
       $("wRead").textContent=`${parseIso(x.d).toLocaleDateString("en-AU",{weekday:"short",day:"numeric",month:"short"})}: ${x.kg.toFixed(2)} kg (${x.official?"official":"bonus"})${tr&&tr.tr!=null?` · trend ${tr.tr.toFixed(1)}`:""}`; };
     const at=e=>{ const r=svg.getBoundingClientRect(); const t=x0+((e.clientX-r.left)/r.width*320-10)/300*(x1-x0); let best=w[0]; for(const x of w) if(Math.abs(parseIso(x.d).getTime()-t)<Math.abs(parseIso(best.d).getTime()-t)) best=x; show(best); };
@@ -2082,6 +2365,7 @@ function renderWeeks8(){
     h("p",{class:"note",style:"margin:0;font-size:12px",text:"Protein = days at or over your minimum out of days logged. * = this week so far. Change = trend weight across the week (smoothed, so one salty dinner doesn't swing it)."}));
 }
 function renderTrend(){
+  try{ renderSlLift(); }catch{}
   try{ renderRecovery(); }catch{}
   try{ renderWeeks8(); }catch{}
   const el=$("trend"); const keys=lastDays(iso(new Date()),7);
@@ -2523,7 +2807,7 @@ function parseProgram(txt){
     const ss=l.startsWith("+"); const parts=l.replace(/^\+\s*/,"").split("|").map(x=>x.trim());
     const [name,sets,range,...flags]=parts; const [lo,hi]=String(range||"8-12").split(/[-–]/).map(n=>parseInt(n));
     const fl=flags.join(" ").toLowerCase();
-    return {name:name||"Exercise",sets:Math.max(1,parseInt(sets)||3),lo:lo||8,hi:hi||lo||12,ss,bw:/\bbw\b|bodyweight/.test(fl),assist:/assist/.test(fl),each:/each/.test(fl),warm:/warm/.test(fl),rest:/warm/.test(fl)?0:/\b60\b/.test(fl)?60:45};
+    return {name:name||"Exercise",sets:Math.max(1,parseInt(sets)||3),lo:lo||8,hi:hi||lo||12,ss,bw:/\bbw\b|bodyweight/.test(fl),assist:/assist/.test(fl),each:/each/.test(fl),warm:/warm/.test(fl),rest:/warm/.test(fl)?0:(()=>{ const m=fl.match(/\b(\d{2,3})\s*s?\b/); const v=m?+m[1]:0; return v>=30&&v<=300? v : 45; })()};
   });
 }
 // Untagged warm-ups: only the opening climb counts, i.e. leading sets more than ~15% under the heaviest that each step up to a heavier next set.
@@ -2896,7 +3180,7 @@ function renderLift(){ try{ syncVol(); }catch{}
       rp.addEventListener("change",()=>{ e.log[si]={...e.log[si],reps:rpOf()}; if(String(e.log[si].reps)!==rp.value) rp.value=String(e.log[si].reps); saveLift(); });
       const tick=h("button",{type:"button",class:"setTick","aria-pressed":String(!!x.done),"aria-label":`Set ${si+1} done`,text:x.done?"✓":"",on:{click:()=>{ const now=!e.log[si].done; if(now&&!(rpOf()>0)){ toast("Enter the reps for that set first"); rp.focus(); return; } if(now&&s.paused){ resumeLift(s,true); toast("Workout resumed"); } e.log[si]={...e.log[si],kg:kgOf(),reps:rpOf(),done:now,...(now?{at:Date.now()}:{})}; if(now&&!x.w){ setTip(s,ei,si); timeCheck(s,ei); extraSetCheck(s,ei); } else if(e.tip&&e.tip.si===si){ s.ex[ei]={...s.ex[ei],tip:null}; } saveLift(); renderLift(); if(now&&x.w){ startRest(45); } else if(now){ if(e.rest) startRest(e.rest); if(isPR(e.name,e.log[si],s.id)) toast(`New best: ${e.name} ${e.log[si].kg||"BW"}${isAssist(e.name)?" kg assist":""} × ${e.log[si].reps}`); } }}});
       const wN=e.log.slice(0,si).filter(y=>y.w).length;
-      return h("div",{class:"setRow"},h("span",{class:"note",title:x.w?"Warm-up set: not counted":"",text:x.w?"W":`${si+1-wN}`}),kg,h("span",{class:"note",text:"×"}),rp,tick);
+      return h("div",{class:"setRow"},h("span",{class:"note",title:x.w?"Warm-up set: not counted":"",text:x.w?"W":`${si+1-wN}`}),kgStepper(e,kg),h("span",{class:"note",text:"×"}),rp,tick);
     });
     const swap=h("div",{class:"stack",style:"gap:6px",hidden:""});
     const qs=h("div",{class:"stack",style:"gap:6px",hidden:""});
@@ -2920,6 +3204,7 @@ function renderLift(){ try{ syncVol(); }catch{}
       h("div",{class:"nudge "+(e.ckNote?"info":sg.up?"good":sg.down?"warn":"info"),style:"font-size:13px"},h("span",{text: e.ckNote? ((sg.note.startsWith("Last ")? sg.note.split(". ")[0]+". " : "")+e.ckNote) : sg.note})),
       !e.ckNote&&sg.swapTo&&!e.log.some(x=>x.done)&&!e.swappedFrom? h("button",{type:"button",class:"btn alt sm",style:"align-self:flex-start",text:`Swap to ${sg.swapTo} today`,on:{click:()=>{ swapEx(s,ei,sg.swapTo); toast(`Swapped to ${sg.swapTo}. Tap Make permanent if you like it.`); }}}) : null,
       warmupBtn(s,e,ei),
+      libBlock(e),
       formBlock(e),
       calBlock(s,ei,hist),
       e.swappedFrom? h("div",{class:"stack",style:"gap:6px"},h("div",{class:"note",text: e.repeatSwap? `Using ${e.name} instead of ${e.swappedFrom}, like last session. Weights track under ${e.name}.` : e.oneOff? `Swapped from ${e.swappedFrom} for today. Weights track under ${e.name}; next session goes back to ${e.swappedFrom}.` : `Swapped from ${e.swappedFrom} today. Weights track under ${e.name}.`}),
@@ -3649,7 +3934,7 @@ function quickSwapBlock(s,ei,box,more){
   box.replaceChildren(
     h("div",{class:"note",style:"font-size:13px",text:"Kit busy? Swap for today only. Your plan stays the same."}),
     ...alts.map(a=>h("button",{type:"button",class:"btn alt sm",style:"display:flex;justify-content:space-between;gap:8px;text-align:left;width:100%",on:{click:()=>{ swapEx(s,ei,a.name,{oneOff:true,flags:a.flags}); toast(`Swapped to ${a.name} for today`); }}},
-      h("span",{text:a.name}),h("span",{class:"note",style:"font-size:12px;white-space:nowrap",text:a.care?"go light: niggle":a.last}))),
+      h("span",{style:"display:flex;align-items:center;gap:8px"},libThumb(a.name),h("span",{text:a.name})),h("span",{class:"note",style:"font-size:12px;white-space:nowrap",text:a.care?"go light: niggle":a.last}))),
     h("div",{style:"display:flex;gap:6px;flex-wrap:wrap"},
       h("button",{type:"button",class:"btn alt sm",text:"Something else…",on:{click:()=>{ box.hidden=true; more.hidden=false; const i=more.querySelector("input"); if(i){ i.value=""; i.focus(); } }}}),
       h("button",{type:"button",class:"btn alt sm",text:"Do it later",title:`Move ${e.name} to the end of today's workout`,on:{click:()=>{ const ss=s.ex[ei].ss; const [m]=s.ex.splice(ei,1); m.ss=false; if(!ss&&s.ex[ei]&&s.ex[ei].ss) s.ex[ei]={...s.ex[ei],ss:false}; s.ex.push(m); saveLift(); renderLift(); toast(`${m.name} moved to the end`); }}})));
@@ -6118,6 +6403,9 @@ renderHead(); renderToday(); renderExTypes(); renderFoods(); renderWeek();
     if(weekDirty!==week.start) week._loaded=false; await loadWeek();
     $("syncNote").textContent = col? "Saved privately to your account, so it's the same on any device." : "Weigh-ins sync to your account; the food log is on this device only.";
   }finally{ clearTimeout(timer); }
+  try{ gmInit(); }catch{}
+  { const b=$("bcBtn"); if(b&&SA){ b.hidden=false; b.addEventListener("click",bcScan); } }
+  if(SA){ const fsI=$("foodSearch"); if(fsI){ fsI.placeholder="Search your foods and the Australian food database"; const sm=fsI.closest("details")?.querySelector("summary"); if(sm) sm.textContent="Search foods (yours + Australian database)"; } }
   renderHead(); renderToday(); renderFoods(); if(tab==="move") renderLift(); if(tab==="weigh"){ renderStrength();try{renderMilestones();}catch{}renderAppts();renderWeights();renderTargets();renderPhotos();renderTrend();renderGoals();renderReviews();}
 })();
 })();
