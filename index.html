@@ -55,7 +55,7 @@
 #p87Login input{font:16px var(--f-body);padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
 #p87Login button{font:700 16px var(--f-body);padding:13px;border-radius:999px;border:0;background:var(--accent);color:var(--accent-ink)}
 #bfUpd{position:fixed;z-index:30;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));border:0;border-radius:999px;padding:10px 16px;font:700 14px var(--f-body);background:var(--accent);color:var(--accent-ink);box-shadow:0 8px 24px rgba(0,0,0,.3)}</style>
-<script>window.P87_CONFIG={"url":"https://mjkezdkerunupkzxwycq.supabase.co","anonKey":"sb_publishable_VmHC9OX33YEa8C7IwQ4tMA_FmBuMee3","version":"v133"};</script>
+<script>window.P87_CONFIG={"url":"https://mjkezdkerunupkzxwycq.supabase.co","anonKey":"sb_publishable_VmHC9OX33YEa8C7IwQ4tMA_FmBuMee3","version":"v134"};</script>
 <script src="p87-supabase.js"></script>
 </head><body>
 <title>Burton Fitness</title>
@@ -1053,15 +1053,17 @@ const dirtyDays = new Set(); let weekDirty = null; // local edits this session w
 let reviews = [];
 let week = {start:weekStart(date),done:{},extras:[]};
 const busyTick=new Set();
-const BUILD="v133";
+const BUILD="v134";
 let tapLog=[]; const logTap=(m)=>{ tapLog.push(`${new Date().toISOString().slice(11,23)} ${BUILD} ${m}`); tapLog=tapLog.slice(-25); };
 let tab="today", cat="Shakes & pouches", addMeal=mealNow(), estMeal=mealNow(), extraType="Core";
 
 const totals = () => day.food.reduce((a,f)=>({p:a.p+f.p,k:a.k+f.k}),{p:0,k:0});
 const trainMin = () => day.ex.filter(e=>e.type!=="Walk").reduce((a,e)=>a+e.min,0);
-// Watch steps already include walks and sport, so strip the steps those sessions would have produced before crediting steps separately.
+// Watch steps already include walks and sport, so strip the steps taken in those sessions before crediting steps separately.
+// Garmin sessions carry the watch's own step count (gst); typed sessions fall back to an estimate from their length.
 const STEPS_PER_MIN = {Walk:110,Tennis:70,Other:60,Weights:0};
-const exSteps = () => day.ex.reduce((a,e)=>a+(+e.min||0)*(STEPS_PER_MIN[e.type]??60),0);
+const sessSteps = e => e.gst!=null? +e.gst||0 : (+e.min||0)*(STEPS_PER_MIN[e.type]??60);
+const exSteps = () => day.ex.reduce((a,e)=>a+sessSteps(e),0);
 const otherSteps = () => Math.max(0,(day.steps||0)-exSteps());
 const exBurn = () => day.ex.reduce((a,e)=>a+e.kcal,0) + Math.round(otherSteps()*0.04);
 const ACT_RX=/tennis|gym|weights|lift|run|ride|cycl|swim|session|training|game|match|footy|soccer|netball|basketball|squash|padel|class|sport|hike|surf/i;
@@ -1595,7 +1597,7 @@ async function gmCall(body){ const sb=window.P87_SB; if(!sb) throw new Error("Ga
 let gmBusy=false, gmErr=LS.get("gmErr")||"";
 const GM_TYPE = t => /tennis|padel|pickleball|squash|badminton/.test(t)? "Tennis" : /strength|weight|indoor_cardio|hiit/.test(t)? "Weights" : /walk|hik/.test(t)? "Walk" : "Other";
 const GM_ICON = {Tennis:"🎾",Weights:"🏋️",Walk:"🚶",Other:"⚡"};
-const gmFields = g => ({gid:g.gid,...(g.hr?{hr:g.hr}:{}),...(g.hrMax?{hrMax:g.hrMax}:{}),...(g.zones?{zones:g.zones}:{}),...(g.km?{km:g.km}:{})});
+const gmFields = g => ({gid:g.gid,...(g.hr?{hr:g.hr}:{}),...(g.hrMax?{hrMax:g.hrMax}:{}),...(g.zones?{zones:g.zones}:{}),...(g.km?{km:g.km}:{}),...(g.gst!=null?{gst:g.gst}:{})});
 function gmDropDup(list){ // one session, one entry: what you logged in the app keeps its place and takes the watch's numbers
   let out=list;
   const lift=out.find(e=>(e.lift||e.plan)&&e.type==="Weights");
@@ -1613,9 +1615,9 @@ function gmApplyTo(obj, g, acts){
   if(g.steps&&(SA? g.steps!==+obj.steps||obj.stepsSrc!=="Garmin" : g.steps>(+obj.steps||0))){ obj.steps=g.steps; obj.stepsSrc="Garmin"; n++; } // phone app: Garmin is the only source of steps
   if(g.sleepH&&(!+obj.sleepH||obj.sleepSrc==="Garmin")&&+obj.sleepH!==g.sleepH){ obj.sleepH=g.sleepH; obj.sleepSrc="Garmin"; n++; }
   if(g.rhr&&(!obj.rhr||obj.rhrSrc==="Garmin")&&obj.rhr!==g.rhr){ obj.rhr=g.rhr; obj.rhrSrc="Garmin"; n++; }
-  for(const a of acts){ if(obj.ex.some(e=>e.gid===a.gid)) continue; const type=GM_TYPE(a.type);
+  for(const a of acts){ const had=obj.ex.find(e=>e.gid===a.gid); if(had){ if(a.steps!=null&&had.gst!==a.steps){ had.gst=a.steps; n++; } continue; } const type=GM_TYPE(a.type);
     const t=a.start? parseIso(a.date).getTime()+(+a.start.slice(0,2)*60+ +a.start.slice(3,5)+(a.min||0))*60000 : null;
-    obj.ex.push({id:uid(),type,min:Math.max(1,a.min||0),kcal:a.kcal!=null? a.kcal : (a.min||0)*(EX[type]?.per||5),note:a.name||"",src:"Garmin",gid:a.gid,...(t?{t}:{}),...(a.avgHR?{hr:a.avgHR}:{}),...(a.maxHR?{hrMax:a.maxHR}:{}),...(a.zones&&a.zones.some(Boolean)?{zones:a.zones}:{}),...(a.km?{km:a.km}:{}),gNew:1}); n++; }
+    obj.ex.push({id:uid(),type,min:Math.max(1,a.min||0),kcal:a.kcal!=null? a.kcal : (a.min||0)*(EX[type]?.per||5),note:a.name||"",src:"Garmin",gid:a.gid,...(t?{t}:{}),...(a.avgHR?{hr:a.avgHR}:{}),...(a.maxHR?{hrMax:a.maxHR}:{}),...(a.zones&&a.zones.some(Boolean)?{zones:a.zones}:{}),...(a.km?{km:a.km}:{}),...(a.steps!=null?{gst:a.steps}:{}),gNew:1}); n++; }
   const before=obj.ex.length; obj.ex=gmDropDup(obj.ex); if(obj.ex.length!==before) n++; return n; }
 async function gmSync(force){
   if(!SA||!gmState||!gmState.connected||gmBusy||!col) return; const last=gmState.last||0;
@@ -1872,7 +1874,8 @@ function renderToday(){ try{ renderTiles(); bkInit(); }catch{} try{ renderGmCard
     h("div",{class:"nm"},h("div",{style:"display:flex;align-items:center;gap:6px;flex-wrap:wrap"},e.type+" ·",(()=>{ const inp=h("input",{type:"number",inputmode:"numeric",value:String(e.min),"aria-label":e.type+" minutes",style:"width:64px;padding:4px 6px"}); inp.addEventListener("change",()=>{ const m=parseInt(inp.value); if(m>0){ e.min=m; e.kcal=m*(EX[e.type]?.per||5); saveDay(); toast("Duration updated"); } }); return inp; })(),"min"),e.note?h("small",{text:e.note}):null,e.t?h("small",{text:"Finished "+hm(e.t)}):null,e.gid? h("button",{type:"button",class:"v9link",style:"align-self:flex-start;font-size:12px",text:`⌚ Garmin${e.hr?` · avg HR ${e.hr}`:""}${e.hrMax?` · max ${e.hrMax}`:""} ›`,on:{click:()=>gmDetail(e)}}) : null),
     h("div",{class:"num",text:`~${fmt(e.kcal)} kcal`}),
     h("button",{class:"x","aria-label":"Remove session",text:"×",on:{click:()=>{day.ex=day.ex.filter(x=>x.id!==e.id);saveDay();}}})));
-  if(day.steps) rows.push(h("div",{class:"row"},h("div",{class:"nm"},h("div",{text:`${fmt(day.steps)} steps`}),h("small",{text:day.steps>=T.steps?"Step goal hit":`${fmt(T.steps-day.steps)} short of ${fmt(T.steps)}`})),h("div",{class:"num",text:`~${fmt(day.steps*0.04)} kcal`})));
+  if(day.steps){ const os=otherSteps(), inS=day.steps-os, goal=day.steps>=T.steps?"Step goal hit":`${fmt(T.steps-day.steps)} short of ${fmt(T.steps)}`;
+    rows.push(h("div",{class:"row"},h("div",{class:"nm"},h("div",{text:`${fmt(day.steps)} steps`}),h("small",{text: inS>0? `${fmt(os)} outside sessions (${fmt(inS)} already counted above) · ${goal}` : goal})),h("div",{class:"num",text:`~${fmt(os*0.04)} kcal`}))); }
   $("exLog").replaceChildren(...(rows.length?rows:[h("div",{class:"empty",text:"No training or steps logged."})]));
   setStatus("");
   $("steps").value = day.steps||"";
