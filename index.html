@@ -55,7 +55,7 @@
 #p87Login input{font:16px var(--f-body);padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
 #p87Login button{font:700 16px var(--f-body);padding:13px;border-radius:999px;border:0;background:var(--accent);color:var(--accent-ink)}
 #bfUpd{position:fixed;z-index:30;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));border:0;border-radius:999px;padding:10px 16px;font:700 14px var(--f-body);background:var(--accent);color:var(--accent-ink);box-shadow:0 8px 24px rgba(0,0,0,.3)}</style>
-<script>window.P87_CONFIG={"url":"https://mjkezdkerunupkzxwycq.supabase.co","anonKey":"sb_publishable_VmHC9OX33YEa8C7IwQ4tMA_FmBuMee3","version":"v136"};</script>
+<script>window.P87_CONFIG={"url":"https://mjkezdkerunupkzxwycq.supabase.co","anonKey":"sb_publishable_VmHC9OX33YEa8C7IwQ4tMA_FmBuMee3","version":"v138"};</script>
 <script src="p87-supabase.js"></script>
 </head><body>
 <title>Burton Fitness</title>
@@ -543,7 +543,6 @@ header.mini nav{margin-top:0}
     <div id="reviewOut"></div>
   </div>
   <p class="note" id="syncNote" style="margin-top:14px"></p>
-  <p class="note" id="buildTag" style="margin-top:4px;opacity:.7"></p>
   <div class="card stack" id="gmSet" hidden style="margin-top:12px"></div>
   <div class="card stack" id="bkCard" style="margin-top:12px"><strong>Backup</strong><p class="note" id="bkNote" style="margin:0">Saves everything in your account (food, workouts, weigh-ins, plan, settings) to one file.</p><div class="row" style="gap:8px;flex-wrap:wrap;justify-content:flex-start"><button type="button" class="btn alt sm" id="bkSave">Download backup</button><button type="button" class="btn sm" id="bkLoad" hidden>Restore from backup</button><input type="file" id="bkPick" accept="application/json,.json" hidden></div></div>
 </section>
@@ -1053,7 +1052,7 @@ const dirtyDays = new Set(); let weekDirty = null; // local edits this session w
 let reviews = [];
 let week = {start:weekStart(date),done:{},extras:[]};
 const busyTick=new Set();
-const BUILD="v136";
+const BUILD="v138";
 let tapLog=[]; const logTap=(m)=>{ tapLog.push(`${new Date().toISOString().slice(11,23)} ${BUILD} ${m}`); tapLog=tapLog.slice(-25); };
 let tab="today", cat="Shakes & pouches", addMeal=mealNow(), estMeal=mealNow(), extraType="Core";
 
@@ -1370,7 +1369,7 @@ function bigGapToday(){
   return under>1100? {under,room:Math.round(kHi()-t.k)} : null;
 }
 // what to eat into a big gap: if protein's already past the top of target, more protein adds nothing, so point at carbs and fibre
-const gapSnack = t => t.p>=pHi()? "a snack. Protein's already covered, so make it carbs with a little protein (fruit and yoghurt, oats, or toast): better for refuelling than another shake" : "a protein snack";
+const gapSnack = t => t.p>=pLo()? "a snack. Protein's already covered, so make it carbs with a little protein (fruit and yoghurt, oats, or toast): better for refuelling than another shake" : "a protein snack";
 // Today's plan: one instruction for the rest of today, one line on the week, the top notes, and the maintenance detail folded underneath.
 function planMain(t){
   const hr=new Date().getHours()+new Date().getMinutes()/60, lo=kLo(), hi=kHi(), r10=v=>Math.round(v/10)*10, mid=r10((lo+hi)/2);
@@ -2279,7 +2278,7 @@ async function askEvePick(meal, aft){
   const saved=[...custom.slice(0,40).map(c=>`${c.name}: ${c.p}g protein, ${c.k} kcal`),...meals.slice(0,15).map(m=>`Meal "${m.name}": ${Math.round(m.items.reduce((a,i)=>a+(+i.p||0),0))}g, ${Math.round(m.items.reduce((a,i)=>a+(+i.k||0),0))} kcal`)].join("\n");
   const q=evePick.q.trim();
   const aftTxt= aft? `\nIt's the afternoon, so this is an afternoon snack: the family dinner (around 5:30pm) is still to come. ${aft.held?"Dinner is already logged or held in today's totals.":`Assume a normal dinner of about ${fmt(aft.k)} kcal and ${fmt(aft.p)}g protein and leave room for it.`} After that dinner he has about ${fmt(Math.max(0,aft.roomK))} kcal to the middle of his range and ${aft.needP>0?`${aft.needP}g protein still to find`:"protein covered"}. He's doing a recomp, so favour protein per calorie unless protein is covered; keep it a snack, not a meal (under about 400 kcal), and if dinner will already use the room, say so as the first pick with 0 kcal.` : "";
-  const prompt=`${coach()}\n\nIt's ${now.toLocaleTimeString("en-AU",{hour:"numeric",minute:"2-digit"})} and he's deciding whether and what to eat now. Today so far: ${fmt(t.k)} kcal (range ${fmt(kLo())}–${fmt(kHi())}, ${roomK>=0?`${fmt(roomK)} kcal of room left`:`${fmt(-roomK)} over`}), ${Math.round(t.p)}g protein (target ${pLo()}–${pHi()}g). Training today: ${trained}. Treats so far ${fmt(tr)} of a ${T.treatK} kcal daily budget. Bed is ~10:30pm.${aftTxt}\n${q?`What he has available (his words): <<${q}>>`:"He didn't say what's around: pick from his saved foods below, or simple staples (toast, banana, yoghurt, milk)."}\nSaved foods:\n${saved}\nRules: protein already at target means more protein adds nothing, so don't push it; after a big training day and a low intake, favour carbs to refuel; late at night (after 9pm) keep it small (about 150-300 kcal) and easy to digest; never go past his calorie range; if the right answer is nothing, say so as the first pick with 0 kcal. Give 2 picks, best first, from what he has where possible. Estimate protein and kcal for the portion you name.\nReturn ONLY JSON: {"picks":[{"name":"food and portion","protein":number,"kcal":number,"why":"one short reason","saved":"exact saved food name if it is one, else empty"}]}`;
+  const prompt=`${coach()}\n\nIt's ${now.toLocaleTimeString("en-AU",{hour:"numeric",minute:"2-digit"})} and he's deciding whether and what to eat now. Today so far: ${fmt(t.k)} kcal (range ${fmt(kLo())}–${fmt(kHi())}, ${roomK>=0?`${fmt(roomK)} kcal of room left`:`${fmt(-roomK)} over`}), ${Math.round(t.p)}g protein (target ${pLo()}–${pHi()}g). Training today: ${trained}. Treats so far ${fmt(tr)} of a ${T.treatK} kcal daily budget. Bed is ~10:30pm. Tomorrow: ${(()=>{ try{ return tomorrowTxt(tomorrowPlan()); }catch{ return "unknown"; } })()}.${aftTxt}\n${q?`What he has available (his words): <<${q}>>`:"He didn't say what's around: pick from his saved foods below, or simple staples (toast, banana, yoghurt, milk)."}\nSaved foods:\n${saved}\nRules: protein already at target means more protein adds nothing, so don't push it; after a big training day and a low intake, favour carbs to refuel; before a lifting or tennis day, carbs tonight help fuel it; before a rest day, lighter is better; late at night (after 9pm) keep it small (about 150-300 kcal) and easy to digest; never go past his calorie range; if the right answer is nothing, say so as the first pick with 0 kcal. Give 2 picks, best first, from what he has where possible. Estimate protein and kcal for the portion you name.\nReturn ONLY JSON: {"picks":[{"name":"food and portion","protein":number,"kcal":number,"why":"one short reason","saved":"exact saved food name if it is one, else empty"}]}`;
   evePick.busy=true; evePick.err=null; renderEve();
   try{ const r=await sample.json(prompt,{modelTier:"default"}); evePick.res=(Array.isArray(r&&r.picks)?r.picks:[]).slice(0,2); if(!evePick.res.length) evePick.err="No pick came back. Try again."; }
   catch{ evePick.err="Couldn't reach the coach. Try again in a moment."; }
@@ -2319,6 +2318,49 @@ function renderAft(el){
   const note= d.held? "Counts the dinner you've already logged or held for tonight." : `Holds ~${fmt(d.k)} kcal and ${fmt(d.p)}g for dinner: ${d.n?`your usual from the last 3 weeks (nights out and travel left out)`:"a typical dinner until there's more history"}. Bigger dinner tonight? Hold a spot for it in Log food.`;
   el.replaceChildren(h("div",{class:"card stack",style:"gap:2px;border-color:var(--protein);margin-bottom:12px"},h("strong",{style:"font-size:14px",text:"Afternoon snack"}),h("div",{style:"font-size:14px"},...body),h("div",{class:"note",style:"margin-top:6px",text:note}),evePickBlock("Snack",{...d,roomK,needP})));
 }
+/* ---------- today's load and tomorrow's training, for the evening card ----------
+   Same daily targets; this only changes what the rest of tonight's food should be (carbs to refuel or fuel tomorrow, or lighter before a rest day). */
+function loadToday(){
+  const ex=(day.ex||[]).filter(e=>+e.min>0&&e.type!=="Walk"), kc=Math.round(exKcalOf(day)/10)*10;
+  const lift=ex.some(e=>e.type==="Weights"), ten=ex.some(e=>/tennis/i.test(e.type||"")), min=ex.reduce((a,e)=>a+(+e.min||0),0);
+  const what=ex.map(e=>`${e.type==="Weights"?"gym":String(e.type||"").toLowerCase()} ${e.min} min`);
+  return {kc,lift,ten,min,what,big: kc>=700||(lift&&ten)||min>=120};
+}
+function tomorrowPlan(){
+  const k=dayOff(iso(new Date()),1); let wp=null; try{ wp=weekPlan(weekStart(k)); }catch{}
+  const p=wp&&wp.placed.find(x=>x.d===k);
+  let id= p? p.id : (wp&&wp.picks&&wp.picks.includes(k)&&!trainAway(k)? "d4" : null);
+  let tn=false; try{ tn=tennisDay(k); }catch{}
+  // when he usually starts lifting: middle of his last 8 main sessions
+  const hrs=Object.values(lifts).filter(s=>s&&s.status==="done"&&s.start&&/^d\d/.test(s.day||"")).sort((a,b)=>b.start-a.start).slice(0,8).map(s=>{ const d=new Date(s.start); return d.getHours()+d.getMinutes()/60; }).sort((a,b)=>a-b);
+  return {k,id,hotel:!!(p&&p.hotel),tennis:tn,away:isTravel(k),maint:isMaint(k),liftHr: hrs.length>=3? hrs[hrs.length>>1] : null};
+}
+const hrTxt = x => { const hh=Math.floor(x), m=Math.round((x-hh)*4)*15; const d=new Date(2000,0,1,hh+(m===60?1:0),m%60); return d.toLocaleTimeString("en-AU",{hour:"numeric",minute:m%60?"2-digit":undefined}).replace(/\s/g,"").toLowerCase(); };
+function tomorrowTxt(tm){ const parts=[]; if(tm.id) parts.push(tm.hotel? `${pShort(tm.id)} as a hotel session` : pName(tm.id)); if(tm.tennis) parts.push("tennis"); return parts.length? parts.join(" + ") : (tm.away? "travel, no training planned" : "rest day"); }
+/* carb-led refuel options from foods he actually eats: not protein-led, not treats */
+function carbOptions(cap){
+  const pool=[...usualItems(),...custom].filter(f=>f&&f.name&&f.src!=="Placeholder"&&(+f.k||0)>=60&&(+f.k||0)<=cap+40&&(+f.p||0)/(+f.k||1)<0.09&&!isTreat(f.name)&&!/coffee|piccolo|latte|flat white|powerade|water|tea\b|sauce|oil|butter|chips|fries/i.test(f.name));
+  const seen=new Set(); return pool.filter(f=>{ const k=exKey(f.name); if(seen.has(k)) return false; seen.add(k); return true; }).sort((a,b)=>b.k-a.k).slice(0,2).map(f=>[f]);
+}
+function tomorrowBlock(tm, ld, t, roomK, late){
+  const lift=!!tm.id&&!tm.away, dinner=day.food.some(f=>f.meal==="Dinner"), lines=[];
+  const lbl=tomorrowTxt(tm);
+  if(lift||tm.tennis){
+    if(!dinner&&!late) lines.push(`Make dinner the carb meal: a fist or two of rice, pasta or potato with your protein. Same calories, just more of them from carbs.`);
+    else if(roomK>=150) lines.push(ld.big? `Tonight's refuel snack also tops up ${lift&&tm.id==="d2"?"your legs":"your muscles"} for it, so it's doing two jobs.` : `If you have a snack tonight, make it carbs (toast, fruit, a crumpet): it's stored as fuel for tomorrow.`);
+    if(lift){ const h=tm.liftHr;
+      lines.push(h!=null? `You usually start around ${hrTxt(h)}, so eat breakfast by about ${hrTxt(Math.max(6,h-1.5))}: 30–40g protein plus carbs (eggs on toast, oats with a scoop of whey).` : `Breakfast 1–2 hours before: 30–40g protein plus carbs (eggs on toast, oats with a scoop of whey).`);
+      if(tm.id==="d2") lines.push(`Legs is your hungriest session: don't train it fasted, and have a shake or lunch within a couple of hours after.`);
+      else lines.push(`Have a shake or a protein-led meal within a couple of hours after.`); }
+    if(tm.tennis) lines.push(`For tennis: carbs at the meal before you play, 500ml of water (electrolytes if it's hot) before you go, and a bottle on court.`);
+  } else if(tm.away) lines.push(`Pack a protein snack for the trip (a shake, protein bar or yoghurt) so travel doesn't cost you protein.`);
+  else { lines.push(ld.big? `Recovery from today still happens tomorrow, so keep protein at ${pLo()}g+ even though you're resting.` : `Rest day: same protein, fewer carbs needed.`);
+    lines.push(ld.big&&roomK>=150? `Tonight's food is for today's recovery, not tomorrow. Once that's in, you're done.` : roomK>250&&!late? `You don't need to fill tonight's room: a lighter evening before a rest day is an easy way to bank deficit.` : `Keep the rest of tonight light.`); }
+  if(tm.maint) lines.push(`Tomorrow's a higher (maintenance) day, so there's more room there.`);
+  return h("div",{class:"stack",style:"gap:2px;margin-top:8px;border-top:1px solid var(--line);padding-top:8px"},
+    h("div",{style:"font-size:14px"},h("strong",{text:"Tomorrow: "}),h("span",{text:lbl})),
+    h("ul",{style:"margin:2px 0 0;padding-left:18px;font-size:14px"},...lines.map(x=>h("li",{text:x}))));
+}
 function renderEve(){
   const el=$("eveCard"); if(!el) return;
   if(el.contains(document.activeElement)&&document.activeElement.tagName==="INPUT") return; // don't redraw under his typing
@@ -2328,8 +2370,24 @@ function renderEve(){
   const t=dayTot(day), needP=Math.round(pLo()-t.p), roomK=Math.round(kHi()-t.k);
   const meal= now.getHours()<20&&!day.food.some(f=>f.meal==="Dinner")? "Dinner" : "Snack";
   let body;
-  const gap=bigGapToday();
-  if(needP<=5&&gap&&roomK>=150){ const cap=Math.min(roomK,400), pOver=t.p>=pHi(), opts=pOver? [] : eveOptions(25,cap);
+  const gap=bigGapToday(), ld=loadToday(), tm=tomorrowPlan(), late=now.getHours()>=21, lowK=Math.round(kLo()-t.k);
+  const addRow=(o,np)=>{ const P=o.reduce((a,f)=>a+f.p,0), K=o.reduce((a,f)=>a+f.k,0);
+    return h("div",{style:"display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:6px"},
+      h("span",{style:"min-width:0"},h("span",{text:o.map(f=>f.name).join(" + ")}),h("span",{class:"num",style:"margin-left:6px;opacity:.8",text:`${fmt(P)}g · ${fmt(K)}`}),np&&P>=np-2?h("span",{class:"vt",text:"closes it"}):null),
+      h("button",{type:"button",class:"btn alt sm",style:"flex:0 0 auto","aria-label":`Add ${o.map(f=>f.name).join(" and ")}`,text:"+ Add",on:{click:()=>{ for(const f of o){ if(f._meal) addItems(f._meal.items.map(itemCopy),meal,`Meal: ${f._meal.name}`); else addFood(itemCopy(f),meal,"Usual"); } toast(`Added to ${meal}`); }}})); };
+  const r50=v=>Math.round(v/50)*50, r10k=v=>Math.round(v/10)*10;
+  if(ld.big&&roomK>=150){
+    const did=ld.what.length>1? ld.what.slice(0,-1).join(", ")+" and "+ld.what.at(-1) : ld.what[0]||"training";
+    const cap=Math.min(roomK, late?300:500), want=Math.max(150,Math.min(cap,lowK>150?lowK:cap));
+    const lead=`Big day: ${did} (about ${fmt(ld.kc)} kcal burned). At ${fmt(r10k(t.k))} of ${fmt(kLo())}–${fmt(kHi())}, ${lowK>100?`stopping now leaves you ${fmt(r10k(lowK))} under your range, and big gaps on training days cost muscle. So yes, eat something.`:"there's room for a recovery snack."}`;
+    if(meal==="Dinner"){ const dk=r50(Math.min(roomK,Math.max(lowK,600)));
+      body=[h("span",{text:`Big day: ${did} (about ${fmt(ld.kc)} kcal burned). At ${fmt(r10k(t.k))} of ${fmt(kLo())}–${fmt(kHi())}, dinner can be a proper one: about ${fmt(dk)} kcal${needP>5?` with ${needP}g+ protein`:""}, and don't skimp on the carbs (rice, pasta or potato) tonight.`})]; }
+    else if(needP<=5){ const opts=carbOptions(want);
+      body=[h("span",{text:`${lead} Protein's covered (${Math.round(t.p)}g), so make it ~${fmt(r50(want))} kcal of carbs${late?", small and easy to digest this late":""}: a banana and a glass of milk, toast with honey, or a crumpet.${opts.length?" Or from your usuals:":""}`}),...opts.map(o=>addRow(o,0))]; }
+    else { const sp=Math.min(needP,40), opts=eveOptions(sp,cap);
+      body=[h("span",{text:`${lead} You're still ${needP}g protein short, so make it protein plus some carbs: about ${fmt(r50(want))} kcal.${opts.length?" Easiest ways:":" A shake with milk and a banana does both."}`}),...opts.map(o=>addRow(o,sp))]; }
+  }
+  else if(needP<=5&&gap&&roomK>=150){ const cap=Math.min(roomK,400), pOver=t.p>=pHi(), opts=pOver? [] : eveOptions(25,cap);
     body=[h("span",{text:`Protein's done, but you're ~${fmt(Math.round(gap.under/10)*10)} kcal under maintenance today. Worth using ${cap>250?`${fmt(200)}–${fmt(cap)} of your ${fmt(roomK)} kcal`:`your ${fmt(roomK)} kcal of`} room on ${gapSnack(t)}.${pOver?"":opts.length?" Options:":" Greek yoghurt or a shake works."}`}),
       ...opts.map(o=>{ const P=o.reduce((a,f)=>a+f.p,0), K=o.reduce((a,f)=>a+f.k,0);
         return h("div",{style:"display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:6px"},
@@ -2346,8 +2404,8 @@ function renderEve(){
           h("button",{type:"button",class:"btn alt sm",style:"flex:0 0 auto","aria-label":`Add ${o.map(f=>f.name).join(" and ")}`,text:"+ Add",on:{click:()=>{ for(const f of o){ if(f._meal) addItems(f._meal.items.map(itemCopy),meal,`Meal: ${f._meal.name}`); else addFood(itemCopy(f),meal,"Usual"); } toast(`Added to ${meal}`); }}})); })]; }
   const tr=treatK(day), hrN=now.getHours();
   const extra=[ tr>0||hrN>=20? h("div",{class:"note",style:`margin-top:6px;color:${tr>T.treatK?"var(--kcal)":"var(--muted)"}`,text: tr>=T.treatK-20? `Treats: ${fmt(tr)} of your ${T.treatK} kcal budget. Done for today.` : tr>0? `Treats: ${fmt(tr)} of ${T.treatK} kcal. ${fmt(T.treatK-tr)} left if you want it: one serve, into a bowl.` : `Treat budget: ${T.treatK} kcal if you want something. Pick it now, portion it, then stop.`}) : null,
-    hrN>=20? h("div",{class:"note",style:"margin-top:2px",text:"Lights out by 10:30 for 7 hours. Short nights drive tomorrow's cravings."}) : null ];
-  el.replaceChildren(h("div",{class:"card stack",style:"gap:2px;border-color:var(--protein);margin-bottom:12px"},h("strong",{style:"font-size:14px",text:"Closing out today"}),h("div",{style:"font-size:14px"},...body),...extra,evePickBlock(meal)));
+    hrN>=20? h("div",{class:"note",style:"margin-top:2px",text: now.getHours()*60+now.getMinutes()>=22*60+30? "It's past 10:30: eat, then lights out as soon as you can. Short nights drive tomorrow's cravings." : "Lights out by 10:30 for 7 hours. Short nights drive tomorrow's cravings."}) : null ];
+  el.replaceChildren(h("div",{class:"card stack",style:"gap:2px;border-color:var(--protein);margin-bottom:12px"},h("strong",{style:"font-size:14px",text:"Closing out today"}),h("div",{style:"font-size:14px"},...body),tomorrowBlock(tm,ld,t,roomK,late),...extra,evePickBlock(meal)));
 }
 /* ---------- 8 weeks at a glance: everything here is already logged ---------- */
 setInterval(()=>{ if(tab==="today") afterTap(renderEve); },60000); // waits for any tap or typing in progress
@@ -4428,19 +4486,43 @@ function renderBatchQuick(){
   el.replaceChildren(h("span",{class:"note",text:"This week's batch cooking"}),
     multChips(renderBatchQuick), h("div",{class:"chips"},...act.map(b=>batchChip(b,()=>addMeal))));
 }
+/* foods logged at this meal at least twice in the last 30 days, most-had first, each at its most common serve */
+function usualAt(m){
+  const cut=iso(new Date(Date.now()-30*864e5)), c=new Map();
+  for(const k of Object.keys(history).sort()) if(k>=cut) for(const f of ((history[k]||{}).food||[])){ if(!f||!f.name||f.src==="Placeholder"||(f.meal||"Snack")!==m) continue;
+    const key=exKey(f.name.replace(/ \([\d¾¼½]+ portions\)$/,"")), o=c.get(key)||{n:0,v:new Map()}, vk=`${Math.round(f.p)}|${Math.round(f.k)}`, vv=o.v.get(vk)||{c:0};
+    o.v.set(vk,{c:vv.c+1,f}); c.set(key,{...o,n:o.n+1,last:k}); }
+  return [...c.values()].filter(x=>x.n>=2).sort((a,b)=>b.n-a.n||(a.last<b.last?1:-1)).map(x=>({...[...x.v.values()].sort((a,b)=>b.c-a.c||(+b.f.k)-(+a.f.k))[0].f,_n:x.n}));
+}
+/* Today's "Your usuals": for the chosen meal, this week's batch cooking, whole meals you've repeated, then the single foods you
+   have most at that meal, then your most-logged foods overall. Up to 8 chips. (Before v134 it showed only whole lunches or
+   dinners repeated exactly, so a varied log left one chip.) */
+function usualsFor(m){
+  const batchNames=new Set(activeBatches().map(b=>exKey(b.name)));
+  const reps=recentMealGroups().filter(g=>g.n>=2&&g.meal===m&&g.items.length>1).slice(0,3);
+  const here=usualAt(m), seen=new Set(here.map(f=>exKey(f.name)));
+  // topped up with the foods you have most overall this month, so a varied meal still gets a full row
+  const sc=slotCounts(m), fill=usualItems().filter(f=>!seen.has(exKey(f.name))).map((f,i)=>({f,i,n:sc.get(exKey(f.name))||0})).sort((a,b)=>b.n-a.n||a.i-b.i).map(x=>x.f);
+  const items=[...here,...fill].filter(f=>!batchNames.has(exKey(f.name))).slice(0,8-reps.length);
+  return {reps,items};
+}
 function renderBatchToday(){
   const el=$("batchToday"); if(!el) return;
-  const act=activeBatches(); const reps=recentMealGroups().filter(g=>g.n>=2&&(g.meal==="Lunch"||g.meal==="Dinner")).slice(0,Math.max(0,4-act.length));
-  if(!act.length&&!reps.length){ el.replaceChildren(); el.hidden=true; return; }
+  const act=activeBatches();
+  if(!act.length&&!MEALS.some(m=>{ const u=usualsFor(m); return u.reps.length||u.items.length; })){ el.replaceChildren(); el.hidden=true; return; }
   el.hidden=false;
-  if(!todayMeal) todayMeal=new Date().getHours()<15?"Lunch":"Dinner";
-  const meal=()=>todayMeal;
+  if(!todayMeal) todayMeal=mealNow();
+  const meal=()=>todayMeal, {reps,items}=usualsFor(todayMeal), short=n=>n.length>34?n.slice(0,32)+"…":n;
   el.replaceChildren(h("div",{class:"card stack",style:"gap:8px"},
-    h("div",{style:"display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"},h("strong",{text:act.length?"Batch meals":"Your usuals"}),
-      h("div",{class:"chips"},...["Lunch","Dinner","Snack"].map(m=>h("button",{type:"button",class:"chip","aria-pressed":String(todayMeal===m),text:m,on:{click:()=>{ todayMeal=m; renderBatchToday(); }}})))),
+    h("div",{style:"display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"},h("strong",{text:"Your usuals"}),
+      h("div",{class:"chips"},...MEALS.map(m=>h("button",{type:"button",class:"chip","aria-pressed":String(todayMeal===m),text:m,on:{click:()=>{ todayMeal=m; renderBatchToday(); }}})))),
+    act.length? h("span",{class:"note",text:"This week's batch cooking"}) : null,
     act.length? multChips(renderBatchToday) : null,
-    h("div",{class:"chips"},...act.map(b=>batchChip(b,meal)),
-      ...reps.map(g=>{ const s=sumOf(g.items); return h("button",{type:"button",class:"chip",text:`${g.label} · ${fmt(s.p)}g · ${fmt(s.k)}`,on:{click:()=>{ addItems(g.items.map(itemOf),meal(),"Repeated"); toast(`Added to ${meal()}`); }}}); }))));
+    act.length? h("div",{class:"chips"},...act.map(b=>batchChip(b,meal))) : null,
+    reps.length||items.length? h("div",{class:"chips"},
+      ...reps.map(g=>{ const s=sumOf(g.items); return h("button",{type:"button",class:"chip",title:g.items.map(f=>f.name).join(" + "),text:`${g.label} · ${fmt(s.p)}g · ${fmt(s.k)}`,on:{click:()=>{ addItems(g.items.map(itemOf),meal(),"Repeated"); toast(`Added to ${meal()}`); }}}); }),
+      ...items.map(f=>{ f=withLbl(f); return h("button",{type:"button",class:"chip",title:`${f.name}: ${fmt(f.p)}g protein · ${fmt(f.k)} kcal`,text:`${isLbl(f)?"✓ ":""}${short(f.name)} · ${fmt(f.p)}g`,on:{click:()=>{ addFood(itemCopy(f),meal(),"Usual"); }}}); }))
+    : h("span",{class:"note",text:`Nothing you have often at ${todayMeal.toLowerCase()} yet. Foods you log there twice in a month show up here.`})));
 }
 function renderBatchList(){
   const el=$("batchList"); if(!el) return; const bs=meals.filter(m=>m.batch);
@@ -6500,7 +6582,6 @@ custom = (()=>{ const c=LS.get("custom"); try{ return c&&c.v?JSON.parse(c.v):[];
 { const ml=LS.get("meals"); try{ meals=ml&&ml.v?JSON.parse(ml.v):[]; }catch{ meals=[]; } measures=lsList(LS.get("measures")); }
 weights = lsList(LS.get("weights")); photos = lsList(LS.get("photos")); reviews = lsList(LS.get("reviews"));
 { const l=LS.get("day-"+date); if(l){ try{ day=l.v?JSON.parse(l.v):l; }catch{} } day.food??=[]; day.ex??=[]; day.steps??=0; day.water??=0; }
-$("buildTag").textContent="Version "+BUILD;
 mealChips($("mealEst"),()=>estMeal,m=>{ estMeal=m; addMeal=m; mealPicked=true;
   const early=date===iso(new Date())&&new Date().getHours()<15;
   if(m==="Dinner"&&early&&!whenT){ whenT="17:30"; whenAuto=true; toast("Planning dinner ahead: time set to 5:30 pm"); }
