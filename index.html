@@ -55,7 +55,7 @@
 #p87Login input{font:16px var(--f-body);padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
 #p87Login button{font:700 16px var(--f-body);padding:13px;border-radius:999px;border:0;background:var(--accent);color:var(--accent-ink)}
 #bfUpd{position:fixed;z-index:30;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));border:0;border-radius:999px;padding:10px 16px;font:700 14px var(--f-body);background:var(--accent);color:var(--accent-ink);box-shadow:0 8px 24px rgba(0,0,0,.3)}</style>
-<script>window.P87_CONFIG={"url":"https://mjkezdkerunupkzxwycq.supabase.co","anonKey":"sb_publishable_VmHC9OX33YEa8C7IwQ4tMA_FmBuMee3","version":"v138"};</script>
+<script>window.P87_CONFIG={"url":"https://mjkezdkerunupkzxwycq.supabase.co","anonKey":"sb_publishable_VmHC9OX33YEa8C7IwQ4tMA_FmBuMee3","version":"v139"};</script>
 <script src="p87-supabase.js"></script>
 </head><body>
 <title>Burton Fitness</title>
@@ -223,7 +223,10 @@ svg.mini{width:100%;height:56px;display:block}
 #streaks:empty{display:none}
 .mealhead .mh-act{display:flex;gap:6px;align-items:center}
 .mealhead .mh-act button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;font:600 11px var(--f-body);padding:3px 7px;cursor:pointer;text-transform:none;letter-spacing:0}
-.setRow{display:grid;grid-template-columns:18px minmax(0,1fr) 12px minmax(0,1fr) 44px;gap:8px;align-items:center}
+.setRow{display:grid;grid-template-columns:26px minmax(0,1fr) 12px minmax(0,1fr) 44px;gap:8px;align-items:center}
+.setNum{all:unset;box-sizing:border-box;font-size:13px;color:var(--muted);text-align:center;min-height:32px;line-height:32px;border-radius:8px;cursor:pointer}
+.setNum.fail{color:var(--kcal);font-weight:700;background:color-mix(in srgb,var(--kcal) 14%,transparent)}
+.setNum.drop{color:var(--kcal);font-weight:700;cursor:default}
 .setTick{width:44px;height:40px;border-radius:9px;border:2px solid var(--line);background:var(--surface);color:var(--surface);font:700 18px var(--f-body);cursor:pointer}
 .setTick[aria-pressed="true"]{background:var(--protein);border-color:var(--protein)}
 .exCard.ss{margin-top:-6px;border-top-left-radius:0;border-top-right-radius:0}
@@ -1052,7 +1055,7 @@ const dirtyDays = new Set(); let weekDirty = null; // local edits this session w
 let reviews = [];
 let week = {start:weekStart(date),done:{},extras:[]};
 const busyTick=new Set();
-const BUILD="v138";
+const BUILD="v139";
 let tapLog=[]; const logTap=(m)=>{ tapLog.push(`${new Date().toISOString().slice(11,23)} ${BUILD} ${m}`); tapLog=tapLog.slice(-25); };
 let tab="today", cat="Shakes & pouches", addMeal=mealNow(), estMeal=mealNow(), extraType="Core";
 
@@ -2892,19 +2895,19 @@ function parseProgram(txt){
     const ss=l.startsWith("+"); const parts=l.replace(/^\+\s*/,"").split("|").map(x=>x.trim());
     const [name,sets,range,...flags]=parts; const [lo,hi]=String(range||"8-12").split(/[-–]/).map(n=>parseInt(n));
     const fl=flags.join(" ").toLowerCase();
-    return {name:name||"Exercise",sets:Math.max(1,parseInt(sets)||3),lo:lo||8,hi:hi||lo||12,ss,bw:/\bbw\b|bodyweight/.test(fl),assist:/assist/.test(fl),each:/each/.test(fl),warm:/warm/.test(fl),rest:/warm/.test(fl)?0:(()=>{ const m=fl.match(/\b(\d{2,3})\s*s?\b/); const v=m?+m[1]:0; return v>=30&&v<=300? v : 45; })()};
+    return {name:name||"Exercise",sets:Math.max(1,parseInt(sets)||3),lo:lo||8,hi:hi||lo||12,ss,bw:/\bbw\b|bodyweight/.test(fl),assist:/assist/.test(fl),each:/each/.test(fl),warm:/warm/.test(fl),drop:/\bdrop\b/.test(fl),fail:/\bfail/.test(fl),rest:/warm/.test(fl)?0:(()=>{ const m=fl.match(/\b(\d{2,3})\s*s?\b/); const v=m?+m[1]:0; return v>=30&&v<=300? v : 45; })()};
   });
 }
 // Untagged warm-ups: only the opening climb counts, i.e. leading sets more than ~15% under the heaviest that each step up to a heavier next set.
 // A weight he repeats, or a lighter set after the heavy one (a back-off), is working. Bodyweight or unweighted sets are all working sets.
-function splitSets(sets, assist){ const tagged=(sets||[]).filter(x=>x.w&&+x.reps>0); const ws=(sets||[]).filter(x=>+x.reps>0&&!x.w); if(tagged.length){ const r=splitSets(ws,assist); return {work:r.work,warm:[...tagged,...r.warm]}; } if(assist) return {work:ws,warm:[]}; const top=Math.max(0,...ws.map(x=>+x.kg||0)); if(!top) return {work:ws,warm:[]};
+function splitSets(sets, assist){ sets=(sets||[]).filter(x=>!x.drop); const tagged=(sets||[]).filter(x=>x.w&&+x.reps>0); const ws=(sets||[]).filter(x=>+x.reps>0&&!x.w); if(tagged.length){ const r=splitSets(ws,assist); return {work:r.work,warm:[...tagged,...r.warm]}; } if(assist) return {work:ws,warm:[]}; const top=Math.max(0,...ws.map(x=>+x.kg||0)); if(!top) return {work:ws,warm:[]};
   const kg=x=>+x.kg||0; let k=0; while(k<ws.length-1&&kg(ws[k])<top*0.85-0.01&&kg(ws[k])<kg(ws[k+1])) k++;
   return {work:ws.slice(k),warm:ws.slice(0,k)}; }
 const exKey = n => String(n).toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 const e1rm = (kg,reps) => kg>0&&reps>0? kg*(1+Math.min(reps,12)/30) : 0;
 function exHistory(name, beforeId){
   const k=exKey(name); const out=[];
-  for(const s of Object.values(lifts)){ if(s.id===beforeId || s.status!=="done") continue; const ex=(s.ex||[]).find(e=>exKey(e.name)===k); if(ex){ const done=(ex.log||[]).filter(x=>x.done&&x.reps>0&&!x.w); if(done.length||ex.note) out.push({date:s.date,sets:done.length?done:[],note:ex.note||"",feel:ex.feel||null,rir:ex.rir??null,rz:(s.ready&&s.ready.zone)||null,cal:ex.cal||null,fb:s.fb||null,planned:ex.sets||null,swappedFrom:ex.swappedFrom||null}); } }
+  for(const s of Object.values(lifts)){ if(s.id===beforeId || s.status!=="done") continue; const ex=(s.ex||[]).find(e=>exKey(e.name)===k); if(ex){ const done=(ex.log||[]).filter(x=>x.done&&x.reps>0&&!x.w&&!x.drop); if(done.length||ex.note) out.push({date:s.date,sets:done.length?done:[],note:ex.note||"",feel:ex.feel||null,rir:ex.rir??null,rz:(s.ready&&s.ready.zone)||null,cal:ex.cal||null,fb:s.fb||null,planned:ex.sets||null,swappedFrom:ex.swappedFrom||null}); } }
   return out.filter(x=>x.sets.length||x.note).sort((a,b)=>a.date<b.date?-1:1);
 }
 function isAssist(name){ const k=exKey(name); if(/assist/i.test(name)) return true; for(const t of Object.values(program)) for(const e of parseProgram(t)) if(exKey(e.name)===k) return !!e.assist; return false; }
@@ -3205,6 +3208,7 @@ function newSession(dayId, onDate, opts){
     if(tnT){ for(let i=ex.length-1;i>=0;i--){ const e=ex[i]; if(!e.warm&&legs(e)&&(e.rest||0)<60){ gone.unshift(e.name); ex.splice(i,1); } }
       const lm=ex.filter(e=>!e.warm&&legs(e)&&(e.rest||0)>=60); for(const e of lm.slice(2)){ gone.unshift(e.name); ex.splice(ex.indexOf(e),1); } }
     if(gone.length||cut.length) tennisNote=`Tennis ${tnT?"tonight":"tomorrow"}: ${[gone.length?`left out ${gone.join(", ")}`:"",cut.length?`${cut.join(", ")} cut to 2 sets`:""].filter(Boolean).join("; ")}.${gone.some(g=>/pushdown|tricep|skull|\bdips?\b|kickback/i.test(g))?" Make up triceps on a non-tennis day.":""}`; } }
+  if(!past) for(const e of ex){ if(e.warm||e.dl||!(e.drop||e.fail)||!e.log.length) continue; const L=e.log.length-1; e.log[L]={...e.log[L],fail:true}; if(e.drop&&!e.bw&&!e.assist) e.dropPlan=true; }
   for(const e of ex){ if(e.warm) continue; const hasH=exHistory(e.name,id).some(x=>x.date<d&&x.sets.length);
     e.aim=e.log.map(x=>[x.kg,x.reps]); e.aimSrc= e.ckNote? "ck" : e.dl? "dl" : hasH? "rule" : "new"; }
   return {id,date:d,day:dayId,...(recov?{recov}:{}),...(tennisNote?{tennisNote}:{}),...(deloadNote?{deloadNote}:{}),name:(opts&&opts.name)||(p?(p.hotel?p.name.replace("Hotel ·",placeLbl(d)+" ·"):p.name):dayId),start,status:"active",past,ex};
@@ -3367,9 +3371,12 @@ function renderLift(){ try{ syncVol(); }catch{}
       const rpOf=()=>{ const v=parseInt(rp.value); return rp.value===""||!isFinite(v)? "" : Math.min(999,Math.max(0,v)); };
       kg.addEventListener("change",()=>{ e.log[si]={...e.log[si],kg:kgOf()}; for(let j=si+1;j<e.log.length;j++) if(!e.log[j].done&&!e.log[j].w===!x.w) e.log[j]={...e.log[j],kg:e.log[si].kg}; saveLift(); renderLift(); });
       rp.addEventListener("change",()=>{ e.log[si]={...e.log[si],reps:rpOf()}; if(String(e.log[si].reps)!==rp.value) rp.value=String(e.log[si].reps); saveLift(); });
-      const tick=h("button",{type:"button",class:"setTick","aria-pressed":String(!!x.done),"aria-label":`Set ${si+1} done`,text:x.done?"✓":"",on:{click:()=>{ const now=!e.log[si].done; if(now&&!(rpOf()>0)){ toast("Enter the reps for that set first"); rp.focus(); return; } if(now&&s.paused){ resumeLift(s,true); toast("Workout resumed"); } e.log[si]={...e.log[si],kg:kgOf(),reps:rpOf(),done:now,...(now?{at:Date.now()}:{})}; if(now&&!x.w){ setTip(s,ei,si); timeCheck(s,ei); extraSetCheck(s,ei); } else if(e.tip&&e.tip.si===si){ s.ex[ei]={...s.ex[ei],tip:null}; } saveLift(); renderLift(); if(now&&x.w){ startRest(45); } else if(now){ if(e.rest) startRest(e.rest); if(isPR(e.name,e.log[si],s.id)) toast(`New best: ${e.name} ${e.log[si].kg||"BW"}${isAssist(e.name)?" kg assist":""} × ${e.log[si].reps}`); } }}});
-      const wN=e.log.slice(0,si).filter(y=>y.w).length;
-      return h("div",{class:"setRow"},h("span",{class:"note",title:x.w?"Warm-up set: not counted":"",text:x.w?"W":`${si+1-wN}`}),kgStepper(e,kg),h("span",{class:"note",text:"×"}),rp,tick);
+      const tick=h("button",{type:"button",class:"setTick","aria-pressed":String(!!x.done),"aria-label":`Set ${si+1} done`,text:x.done?"✓":"",on:{click:()=>{ const now=!e.log[si].done; if(now&&!(rpOf()>0)){ toast("Enter the reps for that set first"); rp.focus(); return; } if(now&&s.paused){ resumeLift(s,true); toast("Workout resumed"); } e.log[si]={...e.log[si],kg:kgOf(),reps:rpOf(),done:now,...(now?{at:Date.now()}:{})}; let dropAdded=false; if(now&&!x.w){ setTip(s,ei,si); timeCheck(s,ei); extraSetCheck(s,ei); dropAdded=dropAfterTick(s,ei,si); } else if(e.tip&&e.tip.si===si){ s.ex[ei]={...s.ex[ei],tip:null}; } saveLift(); renderLift(); if(now&&x.w){ startRest(45); } else if(now){ if(dropAdded){ clearInterval(restT); restEnd=0; $("restBar").hidden=true; } else if(e.rest) startRest(e.rest); if(isPR(e.name,e.log[si],s.id)) toast(`New best: ${e.name} ${e.log[si].kg||"BW"}${isAssist(e.name)?" kg assist":""} × ${e.log[si].reps}`); } }}});
+      const wN=e.log.slice(0,si).filter(y=>y.w||y.drop).length;
+      const num= x.w? h("span",{class:"note",title:"Warm-up set: not counted",text:"W"})
+        : x.drop? h("span",{class:"setNum drop",title:"Drop set: straight after the set above, lighter, to failure. Counts as half a set.",text:"D"})
+        : h("button",{type:"button",class:"setNum"+(x.fail?" fail":""),"aria-pressed":String(!!x.fail),"aria-label":`Set ${si+1-wN}: ${x.fail?"to failure (tap to clear)":"tap to mark as to failure"}`,title:x.fail?"To failure":"Tap to mark this set as to failure",text:`${si+1-wN}${x.fail?"F":""}`,on:{click:()=>{ e.log[si]={...e.log[si],fail:!x.fail}; if(!x.fail&&x.done&&rirOf(e)==null) s.ex[ei]={...s.ex[ei],rir:0,feel:"max"}; saveLift(); renderLift(); }}});
+      return h("div",{class:"setRow"+(x.drop?" dropRow":"")},num,kgStepper(e,kg),h("span",{class:"note",text:"×"}),rp,tick);
     });
     const swap=h("div",{class:"stack",style:"gap:6px",hidden:""});
     const qs=h("div",{class:"stack",style:"gap:6px",hidden:""});
@@ -3405,13 +3412,15 @@ function renderLift(){ try{ syncVol(); }catch{}
       ...exActNotes(s,e,ei),
       adjustBlock(s,e,ei),
       ...rows,
+      dropNudge(s,e,ei),
       e.tip? tipBlock(s,ei) : null,
       e.extraSugg&&!e.extraDone? h("div",{class:"stack",style:"gap:6px"},h("div",{class:"nudge good",style:"font-size:13px"},h("span",{text:"Coach: "+e.extraSugg})),
         h("div",{style:"display:flex;gap:6px"},h("button",{type:"button",class:"btn sm",text:"+1 set",on:{click:()=>{ const l=e.log.filter(x=>x.done).at(-1)||e.log.at(-1); s.ex[ei]={...s.ex[ei],extraDone:true,log:[...e.log,{kg:l.kg,reps:l.reps,done:false,extra:true}]}; saveLift(); renderLift(); }}}),
           h("button",{type:"button",class:"btn alt sm",text:"Skip",on:{click:()=>{ s.ex[ei]={...s.ex[ei],extraDone:true}; saveLift(); renderLift(); }}}))) : null,
       e.warm||e.calDue? null : h("div",{class:"rate",style:"grid-template-columns:62px repeat(4,minmax(0,1fr))"},h("span",{text:"Reps left",title:"Reps you had left in the tank on your last set"}),...RIR_OPTS.map(([v,lbl,hint])=>h("button",{type:"button","aria-pressed":String(rirOf(e)===v),title:hint,"aria-label":`${lbl} reps left: ${hint}`,text:lbl,style:"font-family:var(--f-body)",on:{click:()=>{ const off=rirOf(e)===v, f=feelOfRir(v); s.ex[ei]={...s.ex[ei],rir:off?null:v,feel:off?null:f}; if(!off&&e.feel!==f) feelTip(s,ei,f); extraSetCheck(s,ei); saveLift(); renderLift(); }}}))),
       h("div",{style:"display:flex;gap:6px;flex-wrap:wrap"},
-        h("button",{type:"button",class:"btn alt sm",text:"+ Add set",on:{click:()=>{ const l=e.log.at(-1)||{kg:"",reps:e.lo}; e.log.push({kg:l.kg,reps:l.reps,done:false}); saveLift(); renderLift(); }}}),
+        h("button",{type:"button",class:"btn alt sm",text:"+ Add set",on:{click:()=>{ const l=e.log.filter(y=>!y.drop).at(-1)||{kg:"",reps:e.lo}; e.log.push({kg:l.kg,reps:l.reps,done:false}); saveLift(); renderLift(); }}}),
+        !e.warm&&!e.bw&&!e.assist&&e.log.some(y=>y.done&&!y.w&&!y.drop&&+y.kg>0)? h("button",{type:"button",class:"btn alt sm",text:"+ Drop set",title:"A lighter set straight after, to failure. Counts as half a set.",on:{click:()=>{ addDrop(s,ei); toast("Drop set added: about 20% lighter, no rest, go to failure"); }}}) : null,
         e.log.length>1? h("button",{type:"button",class:"btn alt sm",text:"− Remove last set","aria-label":`Remove the last set of ${e.name}`,on:{click:()=>{ /* an unticked set goes first; otherwise the last one */ const i=e.log.map(x=>!x.done).lastIndexOf(true); const idx=i>=0? i : e.log.length-1; const gone=e.log[idx]; e.log.splice(idx,1); if(e.tip&&e.tip.si>=idx) e.tip=null; saveLift(); renderLift(); toast(`Removed set ${idx+1}${gone.done?` (${gone.kg||"BW"} × ${gone.reps})`:""}`); }}}) : null),
       mfbBlock(s,ei),
       swap);
@@ -3468,6 +3477,31 @@ function warmupBtn(s,e,ei){
   return h("button",{type:"button",class:"btn alt sm",style:"align-self:flex-start",text:`+ Warm-up: ${ws.map(x=>`${x.kg}×${x.reps}`).join(", ")}`,on:{click:()=>{ s.ex[ei]={...e,log:[...ws,...e.log]}; saveLift(); renderLift(); toast("Warm-ups added. They don't count toward your sets."); }}});
 }
 // Coach, set by set: too light, too heavy, or fading fast. One suggestion at a time, with a one-tap fix.
+/* Drop sets and failure (v139). A drop set (x.drop) is a lighter set straight after a main set, taken to failure: it counts as half a hard set
+   and is left out of history, so next session's weights aren't pulled down. x.fail marks a set taken to failure; plan flags "drop"/"fail"
+   mark the last set. The coach nudge offers both on the last set of an isolation lift when every set so far reached the top of the range:
+   never on compounds, bodyweight or assisted lifts, a tennis day, or a maintenance week, and at most twice a session. */
+const isIsoEx = e => !e.warm&&!e.bw&&!e.assist&&/fly|flies|pec deck|lateral raise|curl|pushdown|tricep|kickback|leg ext/i.test(e.name)&&!/press|row|squat|deadlift|rdl|back ext|calf/i.test(e.name);
+function dropKg(name, kg){ kg=+kg||0; if(!kg) return ""; let d=snapKg(name,[],kg*0.78); if(!(d<kg)) d=Math.round(kg*0.75*2)/2; return Math.max(0,d); }
+function addDrop(s,ei){ const e=s.ex[ei]; const ref=e.log.filter(y=>!y.w&&!y.drop&&(y.done||+y.kg>0)).filter(y=>y.done).at(-1)||e.log.filter(y=>!y.w&&!y.drop).at(-1); if(!ref) return false;
+  let at=e.log.lastIndexOf(ref)+1; while(at<e.log.length&&e.log[at].drop) at++;
+  const row={kg:dropKg(e.name,ref.kg),reps:Math.max(1,(+ref.reps||e.lo)-2),done:false,drop:true,fail:true};
+  const log=[...e.log]; log.splice(at,0,row); s.ex[ei]={...e,log}; saveLift(); renderLift(); return true; }
+function dropAfterTick(s,ei,si){ const e=s.ex[ei], x=e.log[si]; if(!x||x.drop||x.w) return false;
+  if(x.fail&&rirOf(e)==null) s.ex[ei]={...s.ex[ei],rir:0,feel:"max"};
+  if(!e.dropPlan||e.log.some(y=>y.drop)) return false; const left=e.log.some((y,i)=>i>si&&!y.w&&!y.drop&&!y.done); if(left) return false;
+  addDrop(s,ei); toast(`Drop set: ${s.ex[ei].log.find(y=>y.drop).kg} kg now, no rest, go to failure`); return true; }
+function dropNudge(s,e,ei){
+  if(e.nudge||e.dropPlan||e.dl||!isIsoEx(e)||e.log.some(y=>y.drop||y.fail)) return null;
+  try{ if(tennisDay(s.date)) return null; }catch{}
+  const main=e.log.filter(y=>!y.w&&!y.extra); const done=main.filter(y=>y.done), left=main.filter(y=>!y.done);
+  if(left.length!==1||!done.length||!done.every(y=>+y.reps>=e.hi)) return null;
+  const used=s.ex.filter((o,i)=>i!==ei&&(o.nudge==="yes"||o.nudge==="no")).length; if(used>=2) return null;
+  const lk=done.at(-1).kg; const dk=lk? dropKg(e.name,lk) : "";
+  return h("div",{class:"stack",style:"gap:6px"},h("div",{class:"nudge good",style:"font-size:13px"},h("span",{text:`Coach: every set so far hit ${e.hi}+. Take this last one to failure${dk!==""?`, then drop straight to about ${dk} kg and go to failure again`:", then do a drop set"}.`})),
+    h("div",{style:"display:flex;gap:6px"},
+      h("button",{type:"button",class:"btn sm",text:"Do it",on:{click:()=>{ const li=e.log.indexOf(left[0]); const log=[...e.log]; log[li]={...log[li],fail:true}; s.ex[ei]={...e,log,nudge:"yes",dropPlan:true}; saveLift(); renderLift(); }}}),
+      h("button",{type:"button",class:"btn alt sm",text:"Not today",on:{click:()=>{ s.ex[ei]={...e,nudge:"no"}; saveLift(); renderLift(); }}}))); }
 function setTip(s,ei,si){
   const e=s.ex[ei]; if(s.past||e.warm) return; const x=e.log[si], reps=+x.reps||0, kg=+x.kg||0; if(!reps||x.w) return;
   const undone=e.log.map((y,i)=>(!y.done&&i>si)?i:-1).filter(i=>i>=0); if(!undone.length){ s.ex[ei]={...e,tip:null}; return; }
@@ -3525,8 +3559,9 @@ function extraSetCheck(s,ei){
   const e=s.ex[ei]; if(s.past||e.warm||e.extraDone||e.extraSugg) return;
   if(s.ready&&s.ready.zone!=="green") return; // no bonus sets on an amber or red day
   if(e.calDue) return; // nor after a set taken to failure
+  if(e.log.some(x=>x.drop||x.fail)) return; // nor after a drop set or a set marked to failure (v139)
   if(s.time&&(s.time.sets||0)>0) return; // nor when the session was cut for time
-  const done=e.log.filter(x=>x.done&&!x.w); if(done.length<e.sets||e.log.some(x=>!x.done)) return;
+  const done=e.log.filter(x=>x.done&&!x.w&&!x.drop); if(done.length<e.sets||e.log.some(x=>!x.done)) return;
   if((s.pre||[]).some(n=>n.level>=2)) return;
   const last=done.at(-1), lr=+last.reps||0; if(!lr||lr<e.lo) return;
   const left=s.ex.slice(ei+1).reduce((a,x)=>a+x.log.filter(y=>!y.done).length*(0.5+(x.rest||45)/60)*(x.ss?0.6:1),0);
@@ -3551,7 +3586,7 @@ const PUMP_LBL=["No pump","Good","Great"], WORK_LBL={"-1":"Easy","0":"About righ
 function mfbCtx(s,m){
   const prim=x=>(muscleOf(x.name)[0]||[])[0];
   const mine=(s.ex||[]).filter(x=>!x.warm&&prim(x)===m);
-  const done=mine.reduce((a,x)=>a+x.log.filter(y=>y.done&&!y.w).length,0), nEx=mine.length;
+  const done=mine.reduce((a,x)=>a+x.log.filter(y=>y.done&&!y.w&&!y.drop).length,0), nEx=mine.length;
   const days=(s.covers&&s.covers.length)? s.covers : [s.day];
   let plan=0, planEx=0;
   for(const d of days){ if(!program[d]) continue; for(const x of parseProgram(program[d])) if(!x.warm&&prim(x)===m){ plan+=+x.sets||0; planEx++; } }
@@ -4830,12 +4865,12 @@ function muscleOf(name){
   const n=name.toLowerCase();
   if(/external rot/.test(n)) return [];
   if(/calf/.test(n)) return [["Calves",1]];
-  if(/rear delt|face pull|reverse fly/.test(n)) return [["Shoulders",1]];
+  if(/rear delt|face pull|reverse fly|reverse pec/.test(n)) return [["Shoulders",1]];
   if(/\bdip/.test(n)) return [["Chest",1],["Triceps",0.5]];
   if(/pike/.test(n)) return [["Shoulders",1]];
   if(/chair dip|bench dip/.test(n)) return [["Triceps",1],["Chest",0.5]];
   if(/wall sit/.test(n)) return [["Quads",1]];
-  if(/bench|chest press|incline db press|incline press|fly|push.?up|flat (db|dumbbell)|machine press|floor press/.test(n)) return [["Chest",1]];
+  if(/bench|chest press|incline db press|incline press|fly|pec deck|push.?up|flat (db|dumbbell)|machine press|floor press/.test(n)) return [["Chest",1]];
   if(/pulldown|row|pull.?up|chin|straight arm|lat /.test(n)) return [["Back",1]];
   if(/shrug/.test(n)) return [["Back",1]];
   if(/lateral|arnold|shoulder press|overhead press|ohp|upright/.test(n)) return [["Shoulders",1]];
@@ -4850,7 +4885,7 @@ function muscleOf(name){
 }
 function weekSets(ws){
   const we=iso(new Date(parseIso(ws).getTime()+6*864e5)); const c=Object.fromEntries(MUSCLES.map(([m])=>[m,0]));
-  for(const s of Object.values(lifts)) if(s.date>=ws&&s.date<=we&&(s.status==="done"||s.id===liftActive)) for(const e of s.ex||[]){ if(e.warm) continue; const n=splitSets((e.log||[]).filter(x=>x.done),isAssist(e.name)).work.length; for(const [m,wt] of muscleOf(e.name)) c[m]+=n*wt; }
+  for(const s of Object.values(lifts)) if(s.date>=ws&&s.date<=we&&(s.status==="done"||s.id===liftActive)) for(const e of s.ex||[]){ if(e.warm) continue; const dn=(e.log||[]).filter(x=>x.done); const n=splitSets(dn,isAssist(e.name)).work.length+0.5*dn.filter(x=>x.drop&&+x.reps>0).length; for(const [m,wt] of muscleOf(e.name)) c[m]+=n*wt; }
   return c;
 }
 function renderSets(){
