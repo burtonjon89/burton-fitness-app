@@ -55,7 +55,7 @@
 #p87Login input{font:16px var(--f-body);padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
 #p87Login button{font:700 16px var(--f-body);padding:13px;border-radius:999px;border:0;background:var(--accent);color:var(--accent-ink)}
 #bfUpd{position:fixed;z-index:30;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));border:0;border-radius:999px;padding:10px 16px;font:700 14px var(--f-body);background:var(--accent);color:var(--accent-ink);box-shadow:0 8px 24px rgba(0,0,0,.3)}</style>
-<script>window.P87_CONFIG={"url":"https://mjkezdkerunupkzxwycq.supabase.co","anonKey":"sb_publishable_VmHC9OX33YEa8C7IwQ4tMA_FmBuMee3","version":"v137"};</script>
+<script>window.P87_CONFIG={"url":"https://mjkezdkerunupkzxwycq.supabase.co","anonKey":"sb_publishable_VmHC9OX33YEa8C7IwQ4tMA_FmBuMee3","version":"v138"};</script>
 <script src="p87-supabase.js"></script>
 </head><body>
 <title>Burton Fitness</title>
@@ -1052,7 +1052,7 @@ const dirtyDays = new Set(); let weekDirty = null; // local edits this session w
 let reviews = [];
 let week = {start:weekStart(date),done:{},extras:[]};
 const busyTick=new Set();
-const BUILD="v137";
+const BUILD="v138";
 let tapLog=[]; const logTap=(m)=>{ tapLog.push(`${new Date().toISOString().slice(11,23)} ${BUILD} ${m}`); tapLog=tapLog.slice(-25); };
 let tab="today", cat="Shakes & pouches", addMeal=mealNow(), estMeal=mealNow(), extraType="Core";
 
@@ -3209,13 +3209,97 @@ function newSession(dayId, onDate, opts){
     e.aim=e.log.map(x=>[x.kg,x.reps]); e.aimSrc= e.ckNote? "ck" : e.dl? "dl" : hasH? "rule" : "new"; }
   return {id,date:d,day:dayId,...(recov?{recov}:{}),...(tennisNote?{tennisNote}:{}),...(deloadNote?{deloadNote}:{}),name:(opts&&opts.name)||(p?(p.hotel?p.name.replace("Hotel ·",placeLbl(d)+" ·"):p.name):dayId),start,status:"active",past,ex};
 }
+/* Make-ups (v136). Whole exercises left out of an earlier gym session this week (short on time, kit busy, low energy, or no reason
+   given) are offered when a later planned day starts, and slot into that day's order where they fit, not just at the end.
+   Not offered: sets short (partials), the planned cuts (tennis, maintenance week, readiness: those never reach s.skip), anything
+   skipped for pain or by choice, hotel sessions, anything already done again since, or already in today's session.
+   Held back (shown, not offered): triceps/dips on a tennis day or the day before, legs on a tennis day, a muscle marked sore,
+   and a session already cut to fit the time he has. */
+const MK_SKIP_OK = s => { const w=whyList(s.skip); return !w.includes("pain") && !(w.length&&w.every(x=>x==="choice")); };
+function madeUp(src){ const m=new Map(); for(const x of Object.values(lifts)) if(x.status==="done") for(const e of x.ex||[]) if(e.mk&&e.mk.from===src.id&&(e.log||[]).length) m.set(exKey(e.name),`${e.name} on ${x.date}`); return m; }
+function makeupDef(name, srcDay){
+  const keys=[srcDay,...Object.keys(program).filter(k=>k!==srcDay&&!/g$/.test(k))];
+  for(const k of keys){ const f=parseProgram(program[k]||"").find(x=>exKey(x.name)===exKey(name)); if(f) return {...f,ss:false}; }
+  return {name,sets:3,lo:8,hi:12,ss:false,bw:false,assist:false,each:false,warm:false,rest:45};
+}
+function makeupList(s){
+  if(!s||s.past||s.editing||!/^d\d$/.test(s.day)) return [];
+  const d=s.date, ws=weekStart(d); if(maintDeload(d)) return [];
+  const have=new Set(s.ex.map(e=>exKey(e.name))), seen=new Set(), out=[];
+  const srcs=Object.values(lifts).filter(x=>x.status==="done"&&x.date>=ws&&x.date<=d&&x.id!==s.id&&x.skip&&/^d\d$|^combo$/.test(x.day)&&MK_SKIP_OK(x)).sort((a,b)=>(b.start||0)-(a.start||0));
+  for(const src of srcs){ const mu=madeUp(src);
+    for(const n of [...(src.skip.cut||[]),...(src.skip.ex||[])]){ const k=exKey(n); if(seen.has(k)||have.has(k)||mu.has(k)) continue; seen.add(k);
+      const srcDay= src.day==="combo"? baseId((src.covers||[])[0]||"d1") : src.day; const def=makeupDef(n,srcDay); if(def.warm) continue;
+      const again=Object.values(lifts).some(x=>x.status==="done"&&x.date>=ws&&(x.start||0)>(src.start||0)&&(x.ex||[]).some(e=>exKey(e.name)===k&&(e.log||[]).length)); if(again) continue;
+      out.push({name:def.name,day:srcDay,from:src.id,d:src.date,src:src.name,why:whyList(src.skip)}); } }
+  return out.reverse();
+}
+/* why it can't go in today, or null */
+function makeupHold(s,it){
+  const d=s.date, m=(muscleOf(it.name)[0]||[])[0], tnT=tennisDay(d), tnN=tennisDay(dayOff(d,1));
+  if((tnT||tnN)&&(m==="Triceps"||/\bdips?\b/i.test(it.name))) return `tennis ${tnT?"tonight":"tomorrow"}, so no direct triceps`;
+  if(tnT&&(m==="Quads"||m==="Hamstrings & glutes")) return "tennis tonight, so legs stay fresh";
+  if(s.time&&((s.time.cut||[]).length||(s.time.sets||0)>0)) return `today's already cut to fit ${s.time.avail} min`;
+  let st=null; try{ st=(muscleReadiness().find(x=>x.m===m)||{}).st; }catch{} if(st==="sore") return `${String(m).toLowerCase()} is marked sore`;
+  return null;
+}
+/* where it goes in today's order, and why there */
+function makeupSpot(ex,e){
+  const prim=x=>(muscleOf(x.name)[0]||[])[0], m=prim(e), lc=({Shoulders:"shoulder",Quads:"quad",Calves:"calf","Hamstrings & glutes":"hamstring"}[m]||String(m||"")).toLowerCase(), main=x=>!x.warm&&(x.rest||0)>=60, isMain=main(e);
+  const lastMain=ex.reduce((a,x,i)=>main(x)?i:a,-1), firstWork=ex.findIndex(x=>!x.warm), same=ex.map((x,i)=>({x,i})).filter(o=>!o.x.warm&&m&&prim(o.x)===m);
+  let at, why;
+  if(isMain){
+    const sm=same.filter(o=>main(o.x));
+    if(sm.length){ at=sm.at(-1).i+1; why=`after ${sm.at(-1).x.name}: ${lc} compounds together, before any ${lc} isolation tires it`; }
+    else if(lastMain>=0){ at=lastMain+1; why="after today's main lifts and before the accessories, so it's done while you're fresh"; }
+    else { at=firstWork<0?ex.length:firstWork; why="first, as the main lift today"; }
+    const isoB=same.find(o=>!main(o.x)&&o.i<at); if(isoB){ at=isoB.i; why=`before ${isoB.x.name}, so the isolation doesn't pre-tire ${lc}`; }
+  } else if(same.length){ at=same.at(-1).i+1; why=`after ${same.at(-1).x.name}, keeping the ${lc} work together`; }
+  else { const fin=ex.findIndex((x,i)=>i>lastMain&&!x.warm&&["Core","Calves"].includes(prim(x)));
+    const syn={Triceps:"pressing",Biceps:"rows and pulldowns",Shoulders:"pressing"}[m];
+    at= fin>=0? fin : ex.length; why=`${syn&&lastMain>=0?`after the ${syn}, so it doesn't tire you for them`:"with the accessories"}${fin>=0?`, before ${ex[fin].name}`:", at the end"}`; }
+  if(at<ex.length&&ex[at].ss&&at>0){ const a=ex[at-1].name; while(at<ex.length&&ex[at].ss) at++; why=why.replace(`after ${a}`,`after the ${a} superset`); } /* never split a superset */
+  const started=ex.reduce((a,x,i)=>(x.log||[]).some(y=>y.done)?i:a,-1); if(at<=started){ at=started+1; while(at<ex.length&&ex[at].ss) at++; why="next up, after what you've already done"; }
+  return {at,why,after:at>0?ex[at-1].name:null};
+}
+function makeupEx(s,it){
+  const def=makeupDef(it.name,it.day); const t=newSession(/^d\d$/.test(it.day)?it.day:"quick",s.date,{exs:[def],id:s.id+"-mk"}); eqCtx={d:s.date,day:s.day};
+  let e=t.ex[0]||{...def,log:Array.from({length:def.sets},()=>({kg:"",reps:def.lo,done:false}))}; try{ e=applyCheckin(e); }catch{}
+  e={...e,ss:false,mk:{from:it.from,d:it.d}}; e.aim=e.log.map(x=>[x.kg,x.reps]); return e;
+}
+function makeupAdd(s,its){ const placed=[];
+  for(const it of its){ const e=makeupEx(s,it), sp=makeupSpot(s.ex,e); s.ex.splice(sp.at,0,e); s.mkDone=[...(s.mkDone||[]),exKey(it.name)]; placed.push(`${e.name}${sp.after?` after ${sp.after}`:" first"}`); }
+  saveLift(); renderLift(); toast(placed.length===1? `Added ${placed[0]}` : `Added ${placed.length}: ${placed.join("; ")}`); }
+function makeupCard(s){
+  if(!s||s.past||!Array.isArray(s.mk)||!s.mk.length||s.mkOff) return null;
+  const gone=new Set([...(s.mkDone||[]),...(s.mkNo||[])]), have=new Set(s.ex.map(e=>exKey(e.name)));
+  const items=s.mk.filter(it=>!gone.has(exKey(it.name))&&!have.has(exKey(it.name))); if(!items.length) return null;
+  const ok=[], held=[]; for(const it of items){ const hd=makeupHold(s,it); (hd?held:ok).push({...it,hold:hd}); }
+  if(!ok.length&&!held.length) return null;
+  const srcs=[...new Map(items.map(it=>[it.from,it])).values()].map(it=>`${dayName(it.d)} (${it.why.length?it.why.map(w=>(SKIP_WHY.find(x=>x[0]===w)||[,w])[1].toLowerCase()).join(", "):"no reason given"})`).join(", ");
+  const plan=ok.map(it=>{ let e=null, sp=null, mins=0; try{ e=makeupEx(s,it); sp=makeupSpot(s.ex,e); mins=Math.max(1,Math.round(timeLeftOf([e]))); }catch{} return {it,e,sp,mins}; }).sort((a,b)=>(a.sp?a.sp.at:99)-(b.sp?b.sp.at:99)); /* in today's order */
+  const rows=plan.map(({it,e,sp,mins})=>{
+    const rx=e? `${e.log.length} × ${e.lo===e.hi?e.lo:`${e.lo}–${e.hi}`}${e.each?" each":""}` : "";
+    return h("div",{class:"stack",style:"gap:4px;border-top:1px solid var(--line);padding-top:8px"},
+      h("div",{style:"display:flex;justify-content:space-between;gap:8px;align-items:baseline"},h("strong",{text:it.name}),h("span",{class:"note num",text:`${rx}${mins?` · about ${mins} min`:""}`})),
+      sp? h("span",{class:"note",style:"font-size:13px",text:`Goes ${sp.why}.`}) : null,
+      h("div",{style:"display:flex;gap:6px"},h("button",{type:"button",class:"btn sm",text:"Add it",on:{click:()=>makeupAdd(s,[it])}}),
+        h("button",{type:"button",class:"btn alt sm",text:"Not today",on:{click:()=>{ s.mkNo=[...(s.mkNo||[]),exKey(it.name)]; saveLift(); renderLift(); }}}))); });
+  return h("div",{class:"card stack",id:"mkCard",style:"gap:8px"},
+    h("strong",{text:ok.length? `Left out earlier this week: add ${ok.length===1?"it":"them"} today?` : "Left out earlier this week"}),
+    h("span",{class:"note",style:"font-size:13px",text:`From ${srcs}. Adding puts each one where it fits in today's order.`}),
+    ...rows,
+    held.length? h("span",{class:"note",style:"font-size:13px",text:`Not today: ${held.map(it=>`${it.name} (${it.hold})`).join("; ")}. ${parseIso(s.date).getDay()===0?"":"It'll be offered again next session this week."}`}) : null,
+    h("div",{style:"display:flex;gap:6px;flex-wrap:wrap"},ok.length>1? h("button",{type:"button",class:"btn sm",text:`Add all ${ok.length}`,on:{click:()=>makeupAdd(s,ok)}}) : null,
+      h("button",{type:"button",class:"btn alt sm",text:ok.length?"No thanks":"OK",on:{click:()=>{ s.mkOff=true; saveLift(); renderLift(); }}})));
+}
 /* "Today: 66 kg × 9, 8, 8 · from your 8 Dec check-in": the prefill, worked out when the session started, and its source */
 function aimTxt(aim,e){ const g=[]; for(const [k,r] of aim){ const kk= k===""||k==null? (e.bw?"BW":"") : String(k); const l=g.at(-1); if(l&&l.k===kk) l.r.push(r); else g.push({k:kk,r:[r]}); }
   return g.map(x=>`${x.k?(x.k==="BW"?"BW":`${x.k} kg${e.assist?" assist":""}`)+" × ":""}${x.r.join(", ")}`).join(" · "); }
 function aimLine(e){ if(e.warm||!Array.isArray(e.aim)||!e.aim.length) return null;
   const src={ck:`from your ${e.ckD?short(e.ckD)+" ":""}check-in`,rule:"coach: last session + progression rule",dl:"maintenance week: last time's weights, lighter",new:"first time: pick a starting weight"}[e.aimSrc]||"";
   const changed=e.log.length!==e.aim.length||e.log.some((x,i)=>!x.done&&(String(x.kg)!==String(e.aim[i][0])||String(x.reps)!==String(e.aim[i][1])));
-  return h("div",{class:"aim",style:"font-size:13px;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline"},h("strong",{text:`Today: ${aimTxt(e.aim,e)}`}),h("span",{class:"note",text:src+(changed?" · you've changed it":"")})); }
+  return h("div",{class:"aim",style:"font-size:13px;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline"},h("strong",{text:`Today: ${aimTxt(e.aim,e)}`}),h("span",{class:"note",text:(e.mk?`make-up from ${dayName(e.mk.d)} · `:"")+src+(changed?" · you've changed it":"")})); }
 const writeLift = s => put(db&&db.doc("lifts/"+s.id), "lift-"+s.id, JSON.parse(JSON.stringify(s)));
 function saveLift(){ const s=lifts[liftActive]; if(!s) return; LS.set("liftActive",liftActive); writeLift(s); }
 
@@ -3257,7 +3341,7 @@ function renderLift(){ try{ syncVol(); }catch{}
           pk? h("div",{class:"nudge good",style:"font-size:13px"},h("span",{text:`Suggested today: ${PLAN.find(p=>p.id===pk.id).name.replace("Hotel ·",placeLbl(ld)+" ·")}. ${pk.why}`})) : h("p",{class:"note",style:"margin:0",text:"All three hotel sessions done this week. Walk instead, or repeat whichever felt best."})); })() : null,
       h("div",{class:"stack",style:"gap:6px"},...days.map(p=>{ const n=parseProgram(program[p.id]).length; const doneWk=week.done[p.id];
         const open=previewDay===p.id;
-        return h("div",{class:"stack",style:"gap:6px"},h("div",{style:"display:flex;gap:6px"},h("button",{type:"button",class:"btn "+((away? (hotelPick(ld)||{}).id===p.id : p.id===sugg)&&!doneWk?"":"alt"),style:"text-align:left;display:flex;justify-content:space-between;gap:8px",on:{click:()=>{ const d=liftDateSel||iso(new Date()); if(lifts[`${d}-${p.id}`]&&lifts[`${d}-${p.id}`].status==="done"){ toast("That session is already logged for this date"); return; } $("liftView").replaceChildren(nigglePicker((setTimeAsk(()=>newSession(p.id,d)),`Before ${p.name}: any pain or niggle? Muscles still properly sore from last time count too: it tunes next week's sets.`), async (list,tm)=>{ date=d; await loadDay(); if(list.length) await saveNiggles(d,list,p.name); const ns=newSession(p.id,d); ns.pre=list; if(readyAuto()&&d===iso(new Date())) scaleForReadiness(ns,effReadiness(d)); applyTime(ns,tm); addCalibration(ns); lifts[ns.id]=ns; liftActive=ns.id; liftDateSel=null; saveLift(); renderLift(); try{ window.scrollTo(0,0); }catch{} }), h("button",{type:"button",class:"btn alt sm",style:"align-self:flex-start",text:"Back",on:{click:()=>renderLift()}})); }}},
+        return h("div",{class:"stack",style:"gap:6px"},h("div",{style:"display:flex;gap:6px"},h("button",{type:"button",class:"btn "+((away? (hotelPick(ld)||{}).id===p.id : p.id===sugg)&&!doneWk?"":"alt"),style:"text-align:left;display:flex;justify-content:space-between;gap:8px",on:{click:()=>{ const d=liftDateSel||iso(new Date()); if(lifts[`${d}-${p.id}`]&&lifts[`${d}-${p.id}`].status==="done"){ toast("That session is already logged for this date"); return; } $("liftView").replaceChildren(nigglePicker((setTimeAsk(()=>newSession(p.id,d)),`Before ${p.name}: any pain or niggle? Muscles still properly sore from last time count too: it tunes next week's sets.`), async (list,tm)=>{ date=d; await loadDay(); if(list.length) await saveNiggles(d,list,p.name); const ns=newSession(p.id,d); ns.pre=list; if(readyAuto()&&d===iso(new Date())) scaleForReadiness(ns,effReadiness(d)); applyTime(ns,tm); addCalibration(ns); try{ ns.mk=makeupList(ns); }catch{} lifts[ns.id]=ns; liftActive=ns.id; liftDateSel=null; saveLift(); renderLift(); try{ window.scrollTo(0,0); }catch{} }), h("button",{type:"button",class:"btn alt sm",style:"align-self:flex-start",text:"Back",on:{click:()=>renderLift()}})); }}},
           h("span",{text:p.hotel? p.name.replace("Hotel ·",placeLbl(ld)+" ·") : p.name}),h("span",{class:"num",style:"opacity:.8",text:doneWk?"done this week":`${p.hotel&&gymV? parseProgram(program[p.id+"g"]).length : n} exercises`})),
           h("button",{type:"button",class:"btn alt sm","aria-expanded":String(open),"aria-label":`${open?"Hide":"View"} ${p.name} exercises`,style:"flex:0 0 auto",text:open?"Hide":"View",on:{click:()=>{ previewDay=open?null:p.id; renderLift(); }}})),
           open? dayPreview(p, p.hotel&&gymV? p.id+"g" : p.id, ld) : null); })),
@@ -3359,6 +3443,7 @@ function renderLift(){ try{ syncVol(); }catch{}
         h("button",{type:"button",id:"pauseBtn",class:"btn alt","aria-label":"Pause workout",title:"Pause workout",style:"padding-left:14px;padding-right:14px",text:"❚❚ Pause",on:{click:()=>pauseLift(s)}}),
         h("button",{type:"button",class:"btn alt",text:"Discard",on:{click:()=>{ confirmRow.hidden=false; }}})),
       confirmRow, h("div",{id:"finishAsk",class:"nudge warn stack",style:"gap:6px;font-size:13px",hidden:""})),
+    s.editing? null : makeupCard(s),
     ...cards,
     s.editing? null : extrasCard(s,"active"),
     h("datalist",{id:"exNames"},...knownExNames().map(n=>h("option",{value:n}))),
@@ -4230,7 +4315,9 @@ function strengthText(daysBack){
   const lines=[]; const keys=new Map();
   for(const s of Object.values(lifts)) if(s.status==="done"&&s.date>=cut) for(const e of s.ex||[]) keys.set(exKey(e.name),e.name);
   for(const n of keys.values()){ const A=isAssist(n); const hst=exHistory(n).filter(x=>x.date>=cut&&x.sets.length); if(hst.length) lines.push(`${n}${A?" (assisted; lower kg = stronger)":""}: ${hst.map(x=>{ const b=pick(bestSet(x.sets,A)); return `${x.date} best ${b.kg||"BW"}x${b.reps} (${x.sets.length}${x.planned?` of ${x.planned} planned`:""} sets: ${x.sets.map(q=>`${q.kg||"BW"}x${q.reps}`).join(",")})${tankTxt(x)?` ${tankTxt(x)}`:""}${x.swappedFrom?` [swapped in for ${x.swappedFrom}]`:""}${x.note?` note: "${x.note}"`:""}`; }).join("; ")}`); }
-  for(const s of Object.values(lifts)) if(s.status==="done"&&s.date>=cut&&s.skip&&(s.skip.ex.length||s.skip.part.length||s.skip.cut.length)) lines.push(`Not completed ${s.date} ${s.name}: ${[...s.skip.cut,...s.skip.ex].join(", ")||"some sets"}${s.skip.part.length?`; sets short on ${s.skip.part.join(", ")}`:""}. Reason: ${whyList(s.skip).map(w=>(SKIP_WHY.find(x=>x[0]===w)||[,w])[1].toLowerCase()).join(", ")||"not given"}.`);
+  for(const s of Object.values(lifts)) if(s.status==="done"&&s.date>=cut&&s.skip&&(s.skip.ex.length||s.skip.part.length||s.skip.cut.length)){ const mu=madeUp(s), left=[...s.skip.cut,...s.skip.ex].filter(n=>!mu.has(exKey(n)));
+    if(mu.size) lines.push(`Made up later in the week (not missed): ${[...mu.values()].join("; ")}.`); if(!left.length&&!s.skip.part.length) continue;
+    lines.push(`Not completed ${s.date} ${s.name}: ${left.join(", ")||"some sets"}${s.skip.part.length?`; sets short on ${s.skip.part.join(", ")}`:""}. Reason: ${whyList(s.skip).map(w=>(SKIP_WHY.find(x=>x[0]===w)||[,w])[1].toLowerCase()).join(", ")||"not given"}.`); }
   // built-in cuts (tennis day, maintenance week, readiness) are the plan for that session, not sets he skipped
   for(const s of Object.values(lifts)) if(s.status==="done"&&s.date>=cut&&(s.tennisNote||s.deloadNote||(s.ready&&s.ready.cut&&!s.ready.undone))) lines.push(`Planned for ${s.date} ${s.name} (not a shortfall): ${[s.tennisNote,s.deloadNote,s.ready&&s.ready.cut&&!s.ready.undone?`readiness took ${s.ready.cut} set${s.ready.cut>1?"s":""} off`:""].filter(Boolean).join(" ")}`);
   for(const s of Object.values(lifts)) if(s.status==="done"&&s.date>=cut&&s.fb) lines.push(`Feedback ${s.date} ${s.name}: effort ${s.fb.rpe||"?"}/5; ${(s.fb.tags||[]).join(", ")||"no tags"}${s.fb.note?`; "${s.fb.note}"`:""}`);
@@ -4748,7 +4835,7 @@ function muscleOf(name){
   if(/pike/.test(n)) return [["Shoulders",1]];
   if(/chair dip|bench dip/.test(n)) return [["Triceps",1],["Chest",0.5]];
   if(/wall sit/.test(n)) return [["Quads",1]];
-  if(/bench|chest press|incline db press|incline press|fly|push.?up/.test(n)) return [["Chest",1]];
+  if(/bench|chest press|incline db press|incline press|fly|push.?up|flat (db|dumbbell)|machine press|floor press/.test(n)) return [["Chest",1]];
   if(/pulldown|row|pull.?up|chin|straight arm|lat /.test(n)) return [["Back",1]];
   if(/shrug/.test(n)) return [["Back",1]];
   if(/lateral|arnold|shoulder press|overhead press|ohp|upright/.test(n)) return [["Shoulders",1]];
@@ -5006,7 +5093,7 @@ function readyBanner(s){ const r=s.ready; if(!r||s.past) return null;
     r.cut&&!r.undone? h("button",{type:"button",class:"btn alt sm",style:"align-self:flex-start",text:"Do the full session",on:{click:()=>undoReadiness(s)}}) : null); }
 const formOpen=new Set();
 function startPlanned(p){ const d=iso(new Date());
-  $("liftView").replaceChildren(nigglePicker((setTimeAsk(()=>newSession(p.id,d)),`Before ${p.name}: any pain or niggle? Muscles still properly sore from last time count too: it tunes next week's sets.`), async (list,tm)=>{ date=d; await loadDay(); if(list.length) await saveNiggles(d,list,p.name); const ns=newSession(p.id,d); ns.pre=list; if(readyAuto()) scaleForReadiness(ns,effReadiness(d)); applyTime(ns,tm); addCalibration(ns); lifts[ns.id]=ns; liftActive=ns.id; liftDateSel=null; saveLift(); renderLift(); try{ window.scrollTo(0,0); }catch{} }), h("button",{type:"button",class:"btn alt sm",style:"align-self:flex-start",text:"Back",on:{click:()=>renderLift()}})); }
+  $("liftView").replaceChildren(nigglePicker((setTimeAsk(()=>newSession(p.id,d)),`Before ${p.name}: any pain or niggle? Muscles still properly sore from last time count too: it tunes next week's sets.`), async (list,tm)=>{ date=d; await loadDay(); if(list.length) await saveNiggles(d,list,p.name); const ns=newSession(p.id,d); ns.pre=list; if(readyAuto()) scaleForReadiness(ns,effReadiness(d)); applyTime(ns,tm); addCalibration(ns); try{ ns.mk=makeupList(ns); }catch{} lifts[ns.id]=ns; liftActive=ns.id; liftDateSel=null; saveLift(); renderLift(); try{ window.scrollTo(0,0); }catch{} }), h("button",{type:"button",class:"btn alt sm",style:"align-self:flex-start",text:"Back",on:{click:()=>renderLift()}})); }
 const estMin = list => list.reduce((a,x)=>a+x.log.length*(0.5+(x.rest||45)/60)*(x.ss?0.6:1)+(x.ss?0:0.4),0); // same per-set maths as the time check, plus changeover between exercises
 /* cap: minutes (45/60/75/90), or "full" = both sessions as planned, compounds from both days first */
 function combinedSession(ids,d,cap=SESSION_CAP){
