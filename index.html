@@ -55,7 +55,7 @@
 #p87Login input{font:16px var(--f-body);padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
 #p87Login button{font:700 16px var(--f-body);padding:13px;border-radius:999px;border:0;background:var(--accent);color:var(--accent-ink)}
 #bfUpd{position:fixed;z-index:30;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));border:0;border-radius:999px;padding:10px 16px;font:700 14px var(--f-body);background:var(--accent);color:var(--accent-ink);box-shadow:0 8px 24px rgba(0,0,0,.3)}</style>
-<script>window.P87_CONFIG={"url":"https://mjkezdkerunupkzxwycq.supabase.co","anonKey":"sb_publishable_VmHC9OX33YEa8C7IwQ4tMA_FmBuMee3","version":"v135"};</script>
+<script>window.P87_CONFIG={"url":"https://mjkezdkerunupkzxwycq.supabase.co","anonKey":"sb_publishable_VmHC9OX33YEa8C7IwQ4tMA_FmBuMee3","version":"v136"};</script>
 <script src="p87-supabase.js"></script>
 </head><body>
 <title>Burton Fitness</title>
@@ -543,7 +543,6 @@ header.mini nav{margin-top:0}
     <div id="reviewOut"></div>
   </div>
   <p class="note" id="syncNote" style="margin-top:14px"></p>
-  <p class="note" id="buildTag" style="margin-top:4px;opacity:.7"></p>
   <div class="card stack" id="gmSet" hidden style="margin-top:12px"></div>
   <div class="card stack" id="bkCard" style="margin-top:12px"><strong>Backup</strong><p class="note" id="bkNote" style="margin:0">Saves everything in your account (food, workouts, weigh-ins, plan, settings) to one file.</p><div class="row" style="gap:8px;flex-wrap:wrap;justify-content:flex-start"><button type="button" class="btn alt sm" id="bkSave">Download backup</button><button type="button" class="btn sm" id="bkLoad" hidden>Restore from backup</button><input type="file" id="bkPick" accept="application/json,.json" hidden></div></div>
 </section>
@@ -1053,7 +1052,7 @@ const dirtyDays = new Set(); let weekDirty = null; // local edits this session w
 let reviews = [];
 let week = {start:weekStart(date),done:{},extras:[]};
 const busyTick=new Set();
-const BUILD="v135";
+const BUILD="v136";
 let tapLog=[]; const logTap=(m)=>{ tapLog.push(`${new Date().toISOString().slice(11,23)} ${BUILD} ${m}`); tapLog=tapLog.slice(-25); };
 let tab="today", cat="Shakes & pouches", addMeal=mealNow(), estMeal=mealNow(), extraType="Core";
 
@@ -4341,19 +4340,43 @@ function renderBatchQuick(){
   el.replaceChildren(h("span",{class:"note",text:"This week's batch cooking"}),
     multChips(renderBatchQuick), h("div",{class:"chips"},...act.map(b=>batchChip(b,()=>addMeal))));
 }
+/* foods logged at this meal at least twice in the last 30 days, most-had first, each at its most common serve */
+function usualAt(m){
+  const cut=iso(new Date(Date.now()-30*864e5)), c=new Map();
+  for(const k of Object.keys(history).sort()) if(k>=cut) for(const f of ((history[k]||{}).food||[])){ if(!f||!f.name||f.src==="Placeholder"||(f.meal||"Snack")!==m) continue;
+    const key=exKey(f.name.replace(/ \([\d¾¼½]+ portions\)$/,"")), o=c.get(key)||{n:0,v:new Map()}, vk=`${Math.round(f.p)}|${Math.round(f.k)}`, vv=o.v.get(vk)||{c:0};
+    o.v.set(vk,{c:vv.c+1,f}); c.set(key,{...o,n:o.n+1,last:k}); }
+  return [...c.values()].filter(x=>x.n>=2).sort((a,b)=>b.n-a.n||(a.last<b.last?1:-1)).map(x=>({...[...x.v.values()].sort((a,b)=>b.c-a.c||(+b.f.k)-(+a.f.k))[0].f,_n:x.n}));
+}
+/* Today's "Your usuals": for the chosen meal, this week's batch cooking, whole meals you've repeated, then the single foods you
+   have most at that meal, then your most-logged foods overall. Up to 8 chips. (Before v134 it showed only whole lunches or
+   dinners repeated exactly, so a varied log left one chip.) */
+function usualsFor(m){
+  const batchNames=new Set(activeBatches().map(b=>exKey(b.name)));
+  const reps=recentMealGroups().filter(g=>g.n>=2&&g.meal===m&&g.items.length>1).slice(0,3);
+  const here=usualAt(m), seen=new Set(here.map(f=>exKey(f.name)));
+  // topped up with the foods you have most overall this month, so a varied meal still gets a full row
+  const sc=slotCounts(m), fill=usualItems().filter(f=>!seen.has(exKey(f.name))).map((f,i)=>({f,i,n:sc.get(exKey(f.name))||0})).sort((a,b)=>b.n-a.n||a.i-b.i).map(x=>x.f);
+  const items=[...here,...fill].filter(f=>!batchNames.has(exKey(f.name))).slice(0,8-reps.length);
+  return {reps,items};
+}
 function renderBatchToday(){
   const el=$("batchToday"); if(!el) return;
-  const act=activeBatches(); const reps=recentMealGroups().filter(g=>g.n>=2&&(g.meal==="Lunch"||g.meal==="Dinner")).slice(0,Math.max(0,4-act.length));
-  if(!act.length&&!reps.length){ el.replaceChildren(); el.hidden=true; return; }
+  const act=activeBatches();
+  if(!act.length&&!MEALS.some(m=>{ const u=usualsFor(m); return u.reps.length||u.items.length; })){ el.replaceChildren(); el.hidden=true; return; }
   el.hidden=false;
-  if(!todayMeal) todayMeal=new Date().getHours()<15?"Lunch":"Dinner";
-  const meal=()=>todayMeal;
+  if(!todayMeal) todayMeal=mealNow();
+  const meal=()=>todayMeal, {reps,items}=usualsFor(todayMeal), short=n=>n.length>34?n.slice(0,32)+"…":n;
   el.replaceChildren(h("div",{class:"card stack",style:"gap:8px"},
-    h("div",{style:"display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"},h("strong",{text:act.length?"Batch meals":"Your usuals"}),
-      h("div",{class:"chips"},...["Lunch","Dinner","Snack"].map(m=>h("button",{type:"button",class:"chip","aria-pressed":String(todayMeal===m),text:m,on:{click:()=>{ todayMeal=m; renderBatchToday(); }}})))),
+    h("div",{style:"display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"},h("strong",{text:"Your usuals"}),
+      h("div",{class:"chips"},...MEALS.map(m=>h("button",{type:"button",class:"chip","aria-pressed":String(todayMeal===m),text:m,on:{click:()=>{ todayMeal=m; renderBatchToday(); }}})))),
+    act.length? h("span",{class:"note",text:"This week's batch cooking"}) : null,
     act.length? multChips(renderBatchToday) : null,
-    h("div",{class:"chips"},...act.map(b=>batchChip(b,meal)),
-      ...reps.map(g=>{ const s=sumOf(g.items); return h("button",{type:"button",class:"chip",text:`${g.label} · ${fmt(s.p)}g · ${fmt(s.k)}`,on:{click:()=>{ addItems(g.items.map(itemOf),meal(),"Repeated"); toast(`Added to ${meal()}`); }}}); }))));
+    act.length? h("div",{class:"chips"},...act.map(b=>batchChip(b,meal))) : null,
+    reps.length||items.length? h("div",{class:"chips"},
+      ...reps.map(g=>{ const s=sumOf(g.items); return h("button",{type:"button",class:"chip",title:g.items.map(f=>f.name).join(" + "),text:`${g.label} · ${fmt(s.p)}g · ${fmt(s.k)}`,on:{click:()=>{ addItems(g.items.map(itemOf),meal(),"Repeated"); toast(`Added to ${meal()}`); }}}); }),
+      ...items.map(f=>{ f=withLbl(f); return h("button",{type:"button",class:"chip",title:`${f.name}: ${fmt(f.p)}g protein · ${fmt(f.k)} kcal`,text:`${isLbl(f)?"✓ ":""}${short(f.name)} · ${fmt(f.p)}g`,on:{click:()=>{ addFood(itemCopy(f),meal(),"Usual"); }}}); }))
+    : h("span",{class:"note",text:`Nothing you have often at ${todayMeal.toLowerCase()} yet. Foods you log there twice in a month show up here.`})));
 }
 function renderBatchList(){
   const el=$("batchList"); if(!el) return; const bs=meals.filter(m=>m.batch);
@@ -6413,7 +6436,6 @@ custom = (()=>{ const c=LS.get("custom"); try{ return c&&c.v?JSON.parse(c.v):[];
 { const ml=LS.get("meals"); try{ meals=ml&&ml.v?JSON.parse(ml.v):[]; }catch{ meals=[]; } measures=lsList(LS.get("measures")); }
 weights = lsList(LS.get("weights")); photos = lsList(LS.get("photos")); reviews = lsList(LS.get("reviews"));
 { const l=LS.get("day-"+date); if(l){ try{ day=l.v?JSON.parse(l.v):l; }catch{} } day.food??=[]; day.ex??=[]; day.steps??=0; day.water??=0; }
-$("buildTag").textContent="Version "+BUILD;
 mealChips($("mealEst"),()=>estMeal,m=>{ estMeal=m; addMeal=m; mealPicked=true;
   const early=date===iso(new Date())&&new Date().getHours()<15;
   if(m==="Dinner"&&early&&!whenT){ whenT="17:30"; whenAuto=true; toast("Planning dinner ahead: time set to 5:30 pm"); }
