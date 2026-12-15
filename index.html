@@ -55,7 +55,7 @@
 #p87Login input{font:16px var(--f-body);padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
 #p87Login button{font:700 16px var(--f-body);padding:13px;border-radius:999px;border:0;background:var(--accent);color:var(--accent-ink)}
 #bfUpd{position:fixed;z-index:30;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));border:0;border-radius:999px;padding:10px 16px;font:700 14px var(--f-body);background:var(--accent);color:var(--accent-ink);box-shadow:0 8px 24px rgba(0,0,0,.3)}</style>
-<script>window.P87_CONFIG={"url":"https://mjkezdkerunupkzxwycq.supabase.co","anonKey":"sb_publishable_VmHC9OX33YEa8C7IwQ4tMA_FmBuMee3","version":"v139"};</script>
+<script>window.P87_CONFIG={"url":"https://mjkezdkerunupkzxwycq.supabase.co","anonKey":"sb_publishable_VmHC9OX33YEa8C7IwQ4tMA_FmBuMee3","version":"v140"};</script>
 <script src="p87-supabase.js"></script>
 </head><body>
 <title>Burton Fitness</title>
@@ -1055,7 +1055,7 @@ const dirtyDays = new Set(); let weekDirty = null; // local edits this session w
 let reviews = [];
 let week = {start:weekStart(date),done:{},extras:[]};
 const busyTick=new Set();
-const BUILD="v139";
+const BUILD="v140";
 let tapLog=[]; const logTap=(m)=>{ tapLog.push(`${new Date().toISOString().slice(11,23)} ${BUILD} ${m}`); tapLog=tapLog.slice(-25); };
 let tab="today", cat="Shakes & pouches", addMeal=mealNow(), estMeal=mealNow(), extraType="Core";
 
@@ -3545,7 +3545,7 @@ function timeCheck(s,ei){
   if(s.past||s.timeTip||s.timeTipDone) return;
   const elapsed=liftMs(s)/60000; const left=s.ex.reduce((a,x)=>a+x.log.filter(y=>!y.done).length*(0.5+(x.rest||45)/60)*(x.ss?0.6:1),0);
   if(s.time&&(s.time.sets||0)>0) return; // already fitted to the time he has
-  const capM= s.fullCombo? Infinity : (+s.capMin||SESSION_CAP); const total=elapsed+left; if(total<=capM+8 || left<4) return;
+  const capM= s.fullCombo? Infinity : timeCap(s); const total=elapsed+left; if(total<=capM+8 || left<4) return;
   const cut=s.ex.reduce((a,x)=>a+(((x.rest||0)<60&&!x.warm&&x.log.filter(y=>!y.done).length>=2&&x.log.length>2)?1:0),0); if(!cut) return;
   s.timeTip=`On pace for about ${Math.round(total)} minutes against your ${capM}. Taking one set off each remaining accessory saves about ${Math.round(cut*1.3)} minutes; main lifts stay as planned.`;
 }
@@ -3554,6 +3554,7 @@ function trimSession(s){
   s.timeTipDone=true; saveLift(); renderLift(); toast(`Trimmed ${n} set${n===1?"":"s"}`);
 }
 // Coach: after the last planned set of an exercise, suggest one more set when it's earned and the 45-minute session still has room.
+const timeCap = s => (s.time&&s.time.avail) || +s.capMin || SESSION_CAP;
 const SESSION_CAP=45, PRIO_DEF=["Chest","Calves","Quads","Biceps","Triceps"], PRIORITY=[...PRIO_DEF];
 function extraSetCheck(s,ei){
   const e=s.ex[ei]; if(s.past||e.warm||e.extraDone||e.extraSugg) return;
@@ -3565,7 +3566,7 @@ function extraSetCheck(s,ei){
   if((s.pre||[]).some(n=>n.level>=2)) return;
   const last=done.at(-1), lr=+last.reps||0; if(!lr||lr<e.lo) return;
   const left=s.ex.slice(ei+1).reduce((a,x)=>a+x.log.filter(y=>!y.done).length*(0.5+(x.rest||45)/60)*(x.ss?0.6:1),0);
-  const elapsed=liftMs(s)/60000, room=SESSION_CAP-(elapsed+left);
+  const elapsed=liftMs(s)/60000, room=timeCap(s)-(elapsed+left); /* the time he picked at the start, else the usual cap */
   if(room<2) return;
   const mus=(muscleOf(e.name)[0]||[])[0]; const tgt=MUSCLES.find(m=>m[0]===mus); const wk=mus? weekSets(weekStart(s.date))[mus] : null;
   const proj= mus? projSets(s,mus,wk) : null; const under= tgt && proj!=null && proj<tgt[1]; const prio=PRIORITY.includes(mus);
@@ -5540,7 +5541,22 @@ let timeAsk=null; // {est} set by the caller just before the pre-workout prompt 
 function paceFactor(){ const r=Object.values(lifts).filter(s=>s.status==="done"&&!s.past&&s.end&&s.start&&["d1","d2","d3","d4"].includes(s.day)).sort((a,b)=>a.date<b.date?1:-1).slice(0,6)
     .map(s=>{ const m=(s.end-s.start)/60000, e=estMin(s.ex||[]); return m>=15&&m<=100&&e>5? m/e : null; }).filter(x=>x!=null).sort((a,b)=>a-b);
   return r.length>=2? Math.min(1.6,Math.max(1,r[Math.floor(r.length/2)])) : 1.15; }
-function setTimeAsk(make){ timeAsk=null; try{ const s=make(); if(s&&!s.past) timeAsk={est:Math.round(timeLeftOf(s.ex))}; }catch{} }
+function setTimeAsk(make){ timeAsk=null; try{ const s=make(); if(s&&!s.past) timeAsk={est:Math.round(timeLeftOf(s.ex)),s}; }catch{} }
+/* minutes stepper: tap - / + for 5-minute steps, or tap the number and type any value */
+function minStepper(v,lo,hi,onSet){ const clamp=x=>Math.min(hi,Math.max(lo,Math.round(x)));
+  const inp=h("input",{type:"number",inputmode:"numeric",min:String(lo),max:String(hi),value:String(v),"aria-label":"Minutes",style:"width:64px;text-align:center;padding:6px 4px;font:600 16px var(--f-body)"});
+  const set=x=>{ v=clamp(x); inp.value=String(v); onSet(v); };
+  const step=d=>set(d>0? Math.floor(v/5)*5+5 : Math.ceil(v/5)*5-5);
+  inp.addEventListener("change",()=>{ const n=parseInt(inp.value); n? set(n) : (inp.value=String(v)); });
+  inp.addEventListener("focus",()=>{ try{ inp.select(); }catch{} });
+  const btn=(t,d)=>h("button",{type:"button",class:"chip",style:"min-width:44px;min-height:38px;font:700 20px/1 var(--f-body)",text:t,"aria-label":d>0?"5 more minutes":"5 fewer minutes",on:{click:()=>step(d)}});
+  const el=h("div",{style:"display:flex;align-items:center;gap:6px"},btn("−",-1),inp,h("span",{text:"min"}),btn("+",1));
+  return {el,inp,get:()=>v,set}; }
+/* what fitting to m minutes would do, without touching the real session */
+function fitPreview(s,m){ try{ const c=JSON.parse(JSON.stringify(s)); delete c.full; delete c.time; fitToTime(c,m,true); const t=c.time||{}, est=Math.round(timeLeftOf(s.ex));
+    if(m>=est-1) return m-est>=8? `The whole session fits, with about ${m-est} min spare: room for an extra set if a last set flies, and an add-on at the end.` : "The whole session fits.";
+    const bits=[t.cut&&t.cut.length?`leaves out ${t.cut.join(", ")}`:null, (t.sets||0)>0?`${t.sets} set${t.sets===1?"":"s"} fewer`:null, t.paired?"some accessories paired into supersets":null].filter(Boolean);
+    return `Fitted to ${m} min: main lifts first; ${bits.join("; ")||"small trims only"}. Skipped make-ups wait for a longer day.`; }catch{ return ""; } }
 const timeLeftOf = list => paceFactor()*list.reduce((a,x)=>{ const u=x.log.filter(y=>!y.done).length; return a+u*(0.5+(x.rest||45)/60)*(x.ss?0.6:1)+(u&&!x.ss?0.4:0); },0);
 // Fit what's left of a session into the minutes available. Order of cuts: spare warm-ups (short sessions only), accessories to 2 sets,
 // accessories paired into supersets, whole accessories (least needed this week first), then main lifts to 3 and 2 sets. Done sets are never touched.
@@ -5579,8 +5595,11 @@ function timeBanner(s){
     kids.push(h("div",{class:"nudge info",style:"font-size:13px"},h("span",{},h("strong",{text:t.mid?`Fitted to the ${t.avail} min you have left: `:`Fitted to ${t.avail} min (planned about ${t.planned}): `}),bits+". Main lifts come first. What's dropped shows up in this week's set gaps.")));
     if(s.full) kids.push(h("button",{type:"button",class:"btn alt sm",style:"align-self:flex-start",text:"Restore full session",on:{click:()=>restoreFull(s)}})); }
   if(s.after==="walk") kids.push(h("div",{class:"note",style:"font-size:13px",text:"Incline walk after: log it on the finish screen."}));
+  const refit=m=>{ const before=Math.round(timeLeftOf(s.ex)); fitToTime(s,m,false); saveLift(); renderLift(); toast(before<=m+1?`You're on track: about ${before} min left`:`Refitted to ${m} min`); };
   const d=h("details",{class:"formd"},h("summary",{text:"Short on time?"}),h("div",{class:"stack",style:"gap:4px;margin-top:6px"},h("span",{class:"note",text:"How long do you have left? The rest of the session is refitted; sets you've done stay."}),
-    h("div",{class:"chips"},...[10,15,20,30].map(m=>h("button",{type:"button",class:"chip",text:`${m} min`,on:{click:()=>{ const before=Math.round(timeLeftOf(s.ex)); fitToTime(s,m,false); saveLift(); renderLift(); toast(before<=m+1?`You're on track: about ${before} min left`:`Refitted to ${m} min`); }}})))));
+    h("div",{class:"chips"},...[10,15,20,30].map(m=>h("button",{type:"button",class:"chip",text:`${m} min`,on:{click:()=>refit(m)}}))),
+    (()=>{ const left=Math.round(timeLeftOf(s.ex)), st=minStepper(Math.max(5,Math.min(left,Math.round(left/5)*5-5)),5,120,()=>{});
+      return h("div",{class:"chips",style:"align-items:center;gap:8px"},h("span",{style:"font-size:14px",text:"Other:"}),st.el,h("button",{type:"button",class:"btn sm",text:"Refit",on:{click:()=>refit(st.get())}})); })()));
   kids.push(d);
   return h("div",{class:"stack",style:"gap:6px"},...kids);
 }
@@ -5817,15 +5836,25 @@ function nigglePicker(title, onDone){
   const ask=timeAsk; timeAsk=null; let tm="full"; // time question only before a workout started today
   const sel=new Map(); let note="";
   const box=h("div",{class:"card stack"});
+  // time section is built once and updated in place, so typing in the minutes box never loses focus
+  let tsec=null;
+  if(ask){ const est=ask.est, start=Math.max(10,Math.min(est-5,Math.floor((est-5)/5)*5)), hi=Math.max(120,est+30);
+    const prev=h("span",{class:"note"}), full=h("button",{type:"button",class:"chip"}), walk=h("button",{type:"button",class:"chip",text:"Planned + a walk after"});
+    const st=minStepper(start,10,hi,v=>{ tm=v; paint(); });
+    const other=h("div",{style:"display:flex;align-items:center;gap:10px"},h("span",{style:"font-size:14px",text:"Other time:"}),st.el);
+    st.inp.addEventListener("focus",()=>{ if(typeof tm!=="number"){ tm=st.get(); paint(); } });
+    full.addEventListener("click",()=>{ tm="full"; paint(); }); walk.addEventListener("click",()=>{ tm="walk"; paint(); });
+    const paint=()=>{ full.textContent=`As planned · about ${est} min`; full.setAttribute("aria-pressed",String(tm==="full")); walk.setAttribute("aria-pressed",String(tm==="walk"));
+      st.inp.style.outline= typeof tm==="number"? "2px solid var(--ink)" : ""; st.inp.style.outlineOffset="1px";
+      prev.textContent= typeof tm==="number"&&ask.s? fitPreview(ask.s,tm) : ""; prev.hidden=!prev.textContent; };
+    paint(); tsec=h("div",{class:"stack",style:"gap:6px"},h("strong",{text:"How much time do you have?"}),h("div",{class:"chips"},full,walk),other,prev); }
+  const nb=h("div",{class:"stack"});
+  box.append(...(tsec?[tsec]:[]),nb);
   const draw=()=>{
     const chips=(kind)=>h("div",{class:"chips"},...NIGGLE_AREAS.filter(a=>a[1]===kind).map(([a])=>h("button",{type:"button",class:"chip","aria-pressed":String(sel.has(a)),text:a,on:{click:()=>{ sel.has(a)? sel.delete(a) : sel.set(a,1); draw(); }}})));
     const levels=[...sel.entries()].map(([a,l])=>h("div",{class:"rate",style:"grid-template-columns:minmax(0,1.2fr) repeat(3,minmax(0,1fr))"},h("span",{text:a}),...[1,2,3].map(n=>h("button",{type:"button","aria-pressed":String(l===n),text:LEVELS[n],style:"font:600 11.5px var(--f-body)",on:{click:()=>{ sel.set(a,n); draw(); }}}))));
     const ta=h("input",{placeholder:"Details (optional), e.g. outside of right elbow when gripping",value:note}); ta.addEventListener("input",()=>{ note=ta.value; });
-    const topts= ask? [["full",`As planned · about ${ask.est} min`],...[20,30,40].filter(m=>m<ask.est-3).map(m=>[m,`${m} min`]),["walk","Planned + a walk after"]] : null;
-    box.replaceChildren(
-      ask? h("strong",{text:"How much time do you have?"}) : null,
-      ask? h("div",{class:"chips"},...topts.map(([v,l])=>h("button",{type:"button",class:"chip","aria-pressed":String(tm===v),text:l,on:{click:()=>{ tm=v; draw(); }}}))) : null,
-      ask&&typeof tm==="number"? h("span",{class:"note",text:`The coach will fit the session into ${tm} minutes: main lifts first, then the accessories you most need this week.`}) : null,
+    nb.replaceChildren(
       h("strong",{text:title}),
       h("span",{class:"note",text:"Joints and tendons"}),chips("joint"),
       h("span",{class:"note",text:"Muscle soreness"}),chips("muscle"),
