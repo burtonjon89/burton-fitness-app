@@ -5233,7 +5233,7 @@ const QLIB=[
  ["Lat Pulldown","Back","gym",3,"8-10","60"],["Seated Cable Row","Back","gym",3,"10-12","60"],["Single Arm DB Row","Back","db",3,"10-12","each"],["Band Lat Pulldown","Back","band",3,"12-15",""],["Backpack Rows","Back","band",3,"10-15",""],["Towel or Band Rows","Back","bw",3,"12-15","bw"],
  ["Lateral Raises","Shoulders","db",3,"12-15",""],["DB Shoulder Press","Shoulders","db",3,"8-12",""],["Face Pulls","Shoulders","gym",3,"12-15",""],["DB Rear Delt Flies","Shoulders","db",3,"12-15",""],["Backpack Lateral Raises","Shoulders","band",3,"15-20",""],["Band Face Pulls or Reverse Snow Angels","Shoulders","bw",3,"15-20","bw"],["Pike Push-Ups","Shoulders","bw",3,"8-12","bw"],
  ["Incline DB Curls","Biceps","db",3,"10-12",""],["Hammer Curls","Biceps","db",3,"12",""],["Preacher Curls","Biceps","gym",3,"8-10",""],["Backpack Curls","Biceps","band",3,"12-15",""],["Band Curls","Biceps","band",3,"15-20",""],["Cable Curls","Biceps","gym",3,"10-12",""],
- ["Cable Pushdowns","Triceps","gym",3,"10-12",""],["DB Overhead Triceps Extension","Triceps","db",3,"10-12",""],["Backpack Overhead Triceps Extension","Triceps","band",3,"12-15",""],["Band Pushdowns","Triceps","band",3,"15-20",""],["Chair Dips","Triceps","bw",3,"10-15","bw"],["Overhead Cable Triceps Extension","Triceps","gym",3,"10-12",""],
+ ["Cable Pushdowns","Triceps","gym",3,"10-12",""],["EZ Bar Skull Crushers","Triceps","gym",3,"10-12",""],["DB Skull Crushers","Triceps","db",3,"10-12",""],["DB Overhead Triceps Extension","Triceps","db",3,"10-12",""],["Backpack Overhead Triceps Extension","Triceps","band",3,"12-15",""],["Band Pushdowns","Triceps","band",3,"15-20",""],["Chair Dips","Triceps","bw",3,"10-15","bw"],["Overhead Cable Triceps Extension","Triceps","gym",3,"10-12",""],
  ["Hack Squat","Quads","gym",3,"8-10","60"],["Leg Press","Quads","gym",3,"10-12","60"],["Goblet Squat","Quads","db",3,"10-15","60"],["DB Bulgarian Split Squat","Quads","db",3,"8-12","each"],["Leg Extensions","Quads","gym",3,"12-15",""],["Bulgarian Split Squat (rear foot on bed)","Quads","bw",3,"10-15","each"],["Wall Sit (seconds)","Quads","bw",2,"45-60","bw"],
  ["Romanian Deadlifts","Hamstrings & glutes","gym",3,"10-12","60"],["DB Romanian Deadlifts","Hamstrings & glutes","db",3,"10-12",""],["Seated Leg Curl","Hamstrings & glutes","gym",3,"10-12",""],["Backpack Single-Leg RDL","Hamstrings & glutes","band",3,"10-12","each"],["Single-Leg Hip Thrust","Hamstrings & glutes","bw",3,"12-15","each"],
  ["Seated Calf Raises","Calves","gym",3,"12-15",""],["Standing DB Calf Raises","Calves","db",3,"12-15",""],["Single-Leg Calf Raises (on a step)","Calves","bw",3,"15-20","each"],
@@ -5428,9 +5428,13 @@ function quickBuild(o){
     if(MIN<=30){ for(let i=0;i<exs.length-1;i++){ if((exs[i].rest||0)<60&&(exs[i+1].rest||0)<60){ exs[i+1].ss=true; i++; } } }
     return exs; };
   const est=exs=>estMin(exs.map(asLog))+2;
+  /* coach's mix for one muscle: a different angle each pick (pushdown, overhead, lying; curl, stretch, preacher, hammer) and free weights alongside cables */
+  const angle=n=>/pushdown|kickback/i.test(n)?"push":/overhead/i.test(n)?"over":/skull|close.?grip|lying/i.test(n)?"lying":/incline|bayesian/i.test(n)?"stretch":/preacher|spider|concentration/i.test(n)?"short":/hammer/i.test(n)?"hammer":"curl";
+  const cabled=n=>/cable|pushdown|machine/i.test(n);
+  const mixRank=(x,m)=>{ const mine=picks.filter(p=>p[1]===m); return rank(x)-(mine.some(p=>angle(p[0])===angle(x[0]))?3:0)+(mine.length&&mine.every(p=>cabled(p[0]))&&!cabled(x[0])?1:0); };
   if(only){ /* one group: keep adding its exercises, taking turns between its muscles, up to 3 each, while they fit */
     let added=true; while(added){ added=false; for(const {m} of ms){ if(picks.filter(p=>p[1]===m).length>=3) continue; const opts=avail(m); if(!opts.length) continue;
-      const pk=[...opts].sort((a,b)=>rank(b)-rank(a))[0]; if(est(build([...picks,pk]))<=MIN){ picks.push(pk); used.add(pk[0]); added=true; } } } }
+      const pk=[...opts].sort((a,b)=>mixRank(b,m)-mixRank(a,m))[0]; if(est(build([...picks,pk]))<=MIN){ picks.push(pk); used.add(pk[0]); added=true; } } } }
   else // time left over: a second exercise for the muscles furthest behind, as long as it still fits
   for(const {m,gap} of ms){ if(gap<=0) continue; const opts=avail(m); if(!opts.length) continue;
     const pk=opts[0]; if(est(build([...picks,pk]))<=MIN){ picks.push(pk); used.add(pk[0]); } }
@@ -5729,6 +5733,7 @@ const FORM=[
  [/incline db curl/,"Bench about 45°, arms hang behind you; curl without the elbows drifting forward.","Elbows coming forward to cheat.","Arms stay back."],
  [/leg curl/,"Pad just above the heels, hips pressed down; curl hard, lower over 3 seconds.","Hips lifting off the seat.","Slow on the way back."],
  [/curl/,"Elbows pinned at your sides, full range, squeeze at the top.","Swinging the weight up.","Elbows pinned."],
+ [/skull/,"Lie on a bench, upper arms tilted slightly back toward your head; bend only at the elbows to lower the weight behind your forehead, then straighten.","Elbows flaring out or the upper arms swinging.","Elbows in, upper arms still."],
  [/pushdown/,"Elbows locked to your sides; push to straight arms and squeeze the triceps.","Elbows flaring, shoulders rolling in.","Elbows still."],
  [/overhead.*tricep|tricep.*ext|overhead ext/,"Elbows pointing up and in; lower behind the head to a deep stretch, then straighten.","Elbows flaring wide.","Deep stretch, elbows in."],
  [/cable lateral/,"Stand side-on to a low pulley, handle in the far hand so the cable crosses in front of you; free hand on the frame. Raise out to shoulder height leading with the elbow, 2 s down.","Leaning away to swing it up, or shrugging.","Elbow leads, 2 s down."],
