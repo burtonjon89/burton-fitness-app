@@ -1055,7 +1055,7 @@ const dirtyDays = new Set(); let weekDirty = null; // local edits this session w
 let reviews = [];
 let week = {start:weekStart(date),done:{},extras:[]};
 const busyTick=new Set();
-const BUILD="v145"; if(window.P87_CONFIG) window.P87_CONFIG.version=BUILD; // the update bar compares version.json with this, so BUILD is the one place to bump
+const BUILD="v146"; if(window.P87_CONFIG) window.P87_CONFIG.version=BUILD; // the update bar compares version.json with this, so BUILD is the one place to bump
 let tapLog=[]; const logTap=(m)=>{ tapLog.push(`${new Date().toISOString().slice(11,23)} ${BUILD} ${m}`); tapLog=tapLog.slice(-25); };
 let tab="today", cat="Shakes & pouches", addMeal=mealNow(), estMeal=mealNow(), extraType="Core";
 
@@ -5233,14 +5233,14 @@ const QLIB=[
  ["Lat Pulldown","Back","gym",3,"8-10","60"],["Seated Cable Row","Back","gym",3,"10-12","60"],["Single Arm DB Row","Back","db",3,"10-12","each"],["Band Lat Pulldown","Back","band",3,"12-15",""],["Backpack Rows","Back","band",3,"10-15",""],["Towel or Band Rows","Back","bw",3,"12-15","bw"],
  ["Lateral Raises","Shoulders","db",3,"12-15",""],["DB Shoulder Press","Shoulders","db",3,"8-12",""],["Face Pulls","Shoulders","gym",3,"12-15",""],["DB Rear Delt Flies","Shoulders","db",3,"12-15",""],["Backpack Lateral Raises","Shoulders","band",3,"15-20",""],["Band Face Pulls or Reverse Snow Angels","Shoulders","bw",3,"15-20","bw"],["Pike Push-Ups","Shoulders","bw",3,"8-12","bw"],
  ["Incline DB Curls","Biceps","db",3,"10-12",""],["Hammer Curls","Biceps","db",3,"12",""],["Preacher Curls","Biceps","gym",3,"8-10",""],["Backpack Curls","Biceps","band",3,"12-15",""],["Band Curls","Biceps","band",3,"15-20",""],["Cable Curls","Biceps","gym",3,"10-12",""],
- ["Cable Pushdowns","Triceps","gym",3,"10-12",""],["DB Overhead Triceps Extension","Triceps","db",3,"10-12",""],["Backpack Overhead Triceps Extension","Triceps","band",3,"12-15",""],["Band Pushdowns","Triceps","band",3,"15-20",""],["Chair Dips","Triceps","bw",3,"10-15","bw"],["Overhead Cable Triceps Extension","Triceps","gym",3,"10-12",""],
+ ["Cable Pushdowns","Triceps","gym",3,"10-12",""],["EZ Bar Skull Crushers","Triceps","gym",3,"10-12",""],["DB Skull Crushers","Triceps","db",3,"10-12",""],["DB Overhead Triceps Extension","Triceps","db",3,"10-12",""],["Backpack Overhead Triceps Extension","Triceps","band",3,"12-15",""],["Band Pushdowns","Triceps","band",3,"15-20",""],["Chair Dips","Triceps","bw",3,"10-15","bw"],["Overhead Cable Triceps Extension","Triceps","gym",3,"10-12",""],
  ["Hack Squat","Quads","gym",3,"8-10","60"],["Leg Press","Quads","gym",3,"10-12","60"],["Goblet Squat","Quads","db",3,"10-15","60"],["DB Bulgarian Split Squat","Quads","db",3,"8-12","each"],["Leg Extensions","Quads","gym",3,"12-15",""],["Bulgarian Split Squat (rear foot on bed)","Quads","bw",3,"10-15","each"],["Wall Sit (seconds)","Quads","bw",2,"45-60","bw"],
  ["Romanian Deadlifts","Hamstrings & glutes","gym",3,"10-12","60"],["DB Romanian Deadlifts","Hamstrings & glutes","db",3,"10-12",""],["Seated Leg Curl","Hamstrings & glutes","gym",3,"10-12",""],["Backpack Single-Leg RDL","Hamstrings & glutes","band",3,"10-12","each"],["Single-Leg Hip Thrust","Hamstrings & glutes","bw",3,"12-15","each"],
  ["Seated Calf Raises","Calves","gym",3,"12-15",""],["Standing DB Calf Raises","Calves","db",3,"12-15",""],["Single-Leg Calf Raises (on a step)","Calves","bw",3,"15-20","each"],
  ["Pallof Press","Core","gym",3,"12","each"],["Cable Crunches","Core","gym",3,"12",""],["Hanging Leg Raises","Core","gym",3,"12-15","bw"],["Suitcase Carry (metres)","Core","db",3,"30-40","each"],["Band Pallof Press","Core","band",3,"12","each"],["Dead Bugs","Core","bw",3,"12","each"],["Plank (seconds)","Core","bw",3,"45","bw"],["Cable Woodchops","Core","gym",3,"12","each"],["Side Plank (seconds)","Core","bw",3,"30-45","each bw"],["Decline Crunches","Core","gym",3,"10-15","bw"]
 ];
 const QEQ={gym:{lbl:"Full gym",ok:["gym","db","band","bw"]},db:{lbl:"Dumbbells",ok:["db","bw"]},band:{lbl:"Bands / backpack",ok:["band","bw"]},bw:{lbl:"Bodyweight",ok:["bw"]}};
-const QFOCUS={recovery:{lbl:"Recovery",ms:null},auto:{lbl:"Auto",ms:null},upper:{lbl:"Upper",ms:["Chest","Back","Shoulders","Biceps","Triceps","Core"]},lower:{lbl:"Lower",ms:["Quads","Hamstrings & glutes","Calves","Core"]},full:{lbl:"Full body",ms:null},arms:{lbl:"Arms",ms:["Biceps","Triceps"],only:true},shoulders:{lbl:"Shoulders",ms:["Shoulders"],only:true},chest:{lbl:"Chest",ms:["Chest"],only:true},back:{lbl:"Back",ms:["Back"],only:true},core:{lbl:"Core",ms:["Core"],only:true}};
+const QFOCUS={recovery:{lbl:"Recovery",ms:null},auto:{lbl:"Auto",ms:null},upper:{lbl:"Upper",ms:["Chest","Back","Shoulders","Biceps","Triceps","Core"]},lower:{lbl:"Lower",ms:["Quads","Hamstrings & glutes","Calves","Core"]},full:{lbl:"Full body",ms:null},arms:{lbl:"Arms",ms:["Biceps","Triceps"],only:true},biceps:{lbl:"Biceps",ms:["Biceps"],only:true,x:true},triceps:{lbl:"Triceps",ms:["Triceps"],only:true,x:true},shoulders:{lbl:"Shoulders",ms:["Shoulders"],only:true},chest:{lbl:"Chest",ms:["Chest"],only:true},back:{lbl:"Back",ms:["Back"],only:true},core:{lbl:"Core",ms:["Core"],only:true}};
 let qs={open:false,min:20,eq:null,focus:"auto",note:"",draft:null,busy:false};
 // recovery session for rest days and red days: hips and lower back (desk), upper back and shoulders (tennis). No weights; doesn't count toward weekly sets.
 // [line, minutes it takes, in the short version?]
@@ -5428,14 +5428,20 @@ function quickBuild(o){
     if(MIN<=30){ for(let i=0;i<exs.length-1;i++){ if((exs[i].rest||0)<60&&(exs[i+1].rest||0)<60){ exs[i+1].ss=true; i++; } } }
     return exs; };
   const est=exs=>estMin(exs.map(asLog))+2;
+  /* coach's mix for one muscle: a different angle each pick (pushdown, overhead, lying; curl, stretch, preacher, hammer) and free weights alongside cables */
+  const angle=n=>/pushdown|kickback/i.test(n)?"push":/overhead/i.test(n)?"over":/skull|close.?grip|lying/i.test(n)?"lying":/incline|bayesian/i.test(n)?"stretch":/preacher|spider|concentration/i.test(n)?"short":/hammer/i.test(n)?"hammer":"curl";
+  const cabled=n=>/cable|pushdown|machine/i.test(n);
+  const mixRank=(x,m)=>{ const mine=picks.filter(p=>p[1]===m); return rank(x)-(mine.some(p=>angle(p[0])===angle(x[0]))?3:0)+(mine.length&&mine.every(p=>cabled(p[0]))&&!cabled(x[0])?1:0); };
   if(only){ /* one group: keep adding its exercises, taking turns between its muscles, up to 3 each, while they fit */
     let added=true; while(added){ added=false; for(const {m} of ms){ if(picks.filter(p=>p[1]===m).length>=3) continue; const opts=avail(m); if(!opts.length) continue;
-      const pk=[...opts].sort((a,b)=>rank(b)-rank(a))[0]; if(est(build([...picks,pk]))<=MIN){ picks.push(pk); used.add(pk[0]); added=true; } } } }
+      const pk=[...opts].sort((a,b)=>mixRank(b,m)-mixRank(a,m))[0]; if(est(build([...picks,pk]))<=MIN){ picks.push(pk); used.add(pk[0]); added=true; } } } }
   else // time left over: a second exercise for the muscles furthest behind, as long as it still fits
   for(const {m,gap} of ms){ if(gap<=0) continue; const opts=avail(m); if(!opts.length) continue;
     const pk=opts[0]; if(est(build([...picks,pk]))<=MIN){ picks.push(pk); used.add(pk[0]); } }
   let exs=build(picks);
   let guard=20; while(est(exs)>MIN&&guard--){ const big=[...exs].reverse().find(e=>e.sets>2); if(big) big.sets--; else exs.pop(); }
+  if(only&&o.fill){ /* extras for one group: when it runs out of new exercises, use the spare minutes for a 3rd set rather than finishing early */
+    let more=true; while(more){ more=false; for(const e of exs){ if(e.sets>=3) continue; e.sets++; if(est(exs)<=MIN) more=true; else e.sets--; } } }
   if(exs.length&&exs[0].ss) exs[0].ss=false;
   const focusTxt= F==="auto"? "" : ` · ${FO.lbl.toLowerCase()}`;
   const short=ms.filter(x=>picks.some(p=>p[1]===x.m)&&c[x.m]<MUSCLES_BASE.find(y=>y[0]===x.m)[1]).map(x=>`${x.m.toLowerCase()} ${+c[x.m].toFixed(1)}/${MUSCLES_BASE.find(y=>y[0]===x.m)[1]}`);
@@ -5633,7 +5639,7 @@ function topupBanner(s){
 }
 /* ---------- add extras: a few minutes more for one muscle group, on top of the session he's doing or has just finished ---------- */
 let xs={open:null,min:15,focus:"auto",draft:null}; // open: id of the session the picker is open for
-const XFOCUS=["auto","arms","shoulders","chest","back","core","lower"];
+const XFOCUS=["auto","biceps","triceps","shoulders","chest","back","core","lower"];
 const xFocusLbl = k => k==="auto"? "Auto: what's behind" : k==="lower"? "Legs" : (QFOCUS[k]||{}).lbl||k;
 function extrasEq(s){ const d=s.date; return /^d\d$/.test(s.day)||s.day==="combo"? "gym" : /^h\d/.test(s.day)? ((curTrip(d)||{}).gym&&!atHome(d)? "db":"bw") : (qs.eq||"gym"); }
 function extrasBuild(s){
@@ -5641,7 +5647,7 @@ function extrasBuild(s){
   const worked=new Map(); for(const e of s.ex||[]){ if(e.warm) continue; const m=(muscleOf(e.name)[0]||[])[0]; if(m) worked.set(m,(worked.get(m)||0)+(e.log||[]).filter(x=>!x.w).length); }
   /* Auto leaves out whatever this session already hit properly; a chosen group is his call */
   const skipMus= xs.focus==="auto"? new Set([...worked].filter(([,n])=>n>=3).map(([m])=>m)) : new Set();
-  const b=quickBuild({focus:xs.focus,min:xs.min,eq:extrasEq(s),exclude,skipMus});
+  const b=quickBuild({focus:xs.focus,min:xs.min,eq:extrasEq(s),exclude,skipMus,fill:true});
   return {...b,name:`Extras · ${xs.focus==="auto"?"auto":xFocusLbl(xs.focus).toLowerCase()} · ${xs.min} min`};
 }
 function extrasCard(s,mode){
@@ -5682,7 +5688,7 @@ function quickCard(){
   return h("div",{class:"card stack",id:"qsCard",style:"gap:10px"},head,
     chipRow("Time",[[15,"15 min"],[20,"20 min"],[30,"30 min"],[45,"45 min"]],qs.min,v=>qs.min=v),
     chipRow("Kit",Object.entries(QEQ).map(([k,v])=>[k,v.lbl]),qs.eq,v=>qs.eq=v),
-    chipRow("Focus",Object.entries(QFOCUS).map(([k,v])=>[k,v.lbl]),qs.focus,v=>qs.focus=v),
+    chipRow("Focus",Object.entries(QFOCUS).filter(([,v])=>!v.x).map(([k,v])=>[k,v.lbl]),qs.focus,v=>qs.focus=v),
     note,
     h("div",{style:"display:flex;flex-wrap:wrap;gap:6px"},
       h("button",{type:"button",class:"btn sm",text:"Build session",on:{click:()=>{ qs.draft=quickBuild(); renderLift(); }}}),
@@ -5727,6 +5733,7 @@ const FORM=[
  [/incline db curl/,"Bench about 45°, arms hang behind you; curl without the elbows drifting forward.","Elbows coming forward to cheat.","Arms stay back."],
  [/leg curl/,"Pad just above the heels, hips pressed down; curl hard, lower over 3 seconds.","Hips lifting off the seat.","Slow on the way back."],
  [/curl/,"Elbows pinned at your sides, full range, squeeze at the top.","Swinging the weight up.","Elbows pinned."],
+ [/skull/,"Lie on a bench, upper arms tilted slightly back toward your head; bend only at the elbows to lower the weight behind your forehead, then straighten.","Elbows flaring out or the upper arms swinging.","Elbows in, upper arms still."],
  [/pushdown/,"Elbows locked to your sides; push to straight arms and squeeze the triceps.","Elbows flaring, shoulders rolling in.","Elbows still."],
  [/overhead.*tricep|tricep.*ext|overhead ext/,"Elbows pointing up and in; lower behind the head to a deep stretch, then straighten.","Elbows flaring wide.","Deep stretch, elbows in."],
  [/cable lateral/,"Stand side-on to a low pulley, handle in the far hand so the cable crosses in front of you; free hand on the frame. Raise out to shoulder height leading with the elbow, 2 s down.","Leaning away to swing it up, or shrugging.","Elbow leads, 2 s down."],
