@@ -1055,7 +1055,7 @@ const dirtyDays = new Set(); let weekDirty = null; // local edits this session w
 let reviews = [];
 let week = {start:weekStart(date),done:{},extras:[]};
 const busyTick=new Set();
-const BUILD="v145"; if(window.P87_CONFIG) window.P87_CONFIG.version=BUILD; // the update bar compares version.json with this, so BUILD is the one place to bump
+const BUILD="v146"; if(window.P87_CONFIG) window.P87_CONFIG.version=BUILD; // the update bar compares version.json with this, so BUILD is the one place to bump
 let tapLog=[]; const logTap=(m)=>{ tapLog.push(`${new Date().toISOString().slice(11,23)} ${BUILD} ${m}`); tapLog=tapLog.slice(-25); };
 let tab="today", cat="Shakes & pouches", addMeal=mealNow(), estMeal=mealNow(), extraType="Core";
 
@@ -5240,7 +5240,7 @@ const QLIB=[
  ["Pallof Press","Core","gym",3,"12","each"],["Cable Crunches","Core","gym",3,"12",""],["Hanging Leg Raises","Core","gym",3,"12-15","bw"],["Suitcase Carry (metres)","Core","db",3,"30-40","each"],["Band Pallof Press","Core","band",3,"12","each"],["Dead Bugs","Core","bw",3,"12","each"],["Plank (seconds)","Core","bw",3,"45","bw"],["Cable Woodchops","Core","gym",3,"12","each"],["Side Plank (seconds)","Core","bw",3,"30-45","each bw"],["Decline Crunches","Core","gym",3,"10-15","bw"]
 ];
 const QEQ={gym:{lbl:"Full gym",ok:["gym","db","band","bw"]},db:{lbl:"Dumbbells",ok:["db","bw"]},band:{lbl:"Bands / backpack",ok:["band","bw"]},bw:{lbl:"Bodyweight",ok:["bw"]}};
-const QFOCUS={recovery:{lbl:"Recovery",ms:null},auto:{lbl:"Auto",ms:null},upper:{lbl:"Upper",ms:["Chest","Back","Shoulders","Biceps","Triceps","Core"]},lower:{lbl:"Lower",ms:["Quads","Hamstrings & glutes","Calves","Core"]},full:{lbl:"Full body",ms:null},arms:{lbl:"Arms",ms:["Biceps","Triceps"],only:true},shoulders:{lbl:"Shoulders",ms:["Shoulders"],only:true},chest:{lbl:"Chest",ms:["Chest"],only:true},back:{lbl:"Back",ms:["Back"],only:true},core:{lbl:"Core",ms:["Core"],only:true}};
+const QFOCUS={recovery:{lbl:"Recovery",ms:null},auto:{lbl:"Auto",ms:null},upper:{lbl:"Upper",ms:["Chest","Back","Shoulders","Biceps","Triceps","Core"]},lower:{lbl:"Lower",ms:["Quads","Hamstrings & glutes","Calves","Core"]},full:{lbl:"Full body",ms:null},arms:{lbl:"Arms",ms:["Biceps","Triceps"],only:true},biceps:{lbl:"Biceps",ms:["Biceps"],only:true,x:true},triceps:{lbl:"Triceps",ms:["Triceps"],only:true,x:true},shoulders:{lbl:"Shoulders",ms:["Shoulders"],only:true},chest:{lbl:"Chest",ms:["Chest"],only:true},back:{lbl:"Back",ms:["Back"],only:true},core:{lbl:"Core",ms:["Core"],only:true}};
 let qs={open:false,min:20,eq:null,focus:"auto",note:"",draft:null,busy:false};
 // recovery session for rest days and red days: hips and lower back (desk), upper back and shoulders (tennis). No weights; doesn't count toward weekly sets.
 // [line, minutes it takes, in the short version?]
@@ -5436,6 +5436,8 @@ function quickBuild(o){
     const pk=opts[0]; if(est(build([...picks,pk]))<=MIN){ picks.push(pk); used.add(pk[0]); } }
   let exs=build(picks);
   let guard=20; while(est(exs)>MIN&&guard--){ const big=[...exs].reverse().find(e=>e.sets>2); if(big) big.sets--; else exs.pop(); }
+  if(only&&o.fill){ /* extras for one group: when it runs out of new exercises, use the spare minutes for a 3rd set rather than finishing early */
+    let more=true; while(more){ more=false; for(const e of exs){ if(e.sets>=3) continue; e.sets++; if(est(exs)<=MIN) more=true; else e.sets--; } } }
   if(exs.length&&exs[0].ss) exs[0].ss=false;
   const focusTxt= F==="auto"? "" : ` · ${FO.lbl.toLowerCase()}`;
   const short=ms.filter(x=>picks.some(p=>p[1]===x.m)&&c[x.m]<MUSCLES_BASE.find(y=>y[0]===x.m)[1]).map(x=>`${x.m.toLowerCase()} ${+c[x.m].toFixed(1)}/${MUSCLES_BASE.find(y=>y[0]===x.m)[1]}`);
@@ -5633,7 +5635,7 @@ function topupBanner(s){
 }
 /* ---------- add extras: a few minutes more for one muscle group, on top of the session he's doing or has just finished ---------- */
 let xs={open:null,min:15,focus:"auto",draft:null}; // open: id of the session the picker is open for
-const XFOCUS=["auto","arms","shoulders","chest","back","core","lower"];
+const XFOCUS=["auto","biceps","triceps","shoulders","chest","back","core","lower"];
 const xFocusLbl = k => k==="auto"? "Auto: what's behind" : k==="lower"? "Legs" : (QFOCUS[k]||{}).lbl||k;
 function extrasEq(s){ const d=s.date; return /^d\d$/.test(s.day)||s.day==="combo"? "gym" : /^h\d/.test(s.day)? ((curTrip(d)||{}).gym&&!atHome(d)? "db":"bw") : (qs.eq||"gym"); }
 function extrasBuild(s){
@@ -5641,7 +5643,7 @@ function extrasBuild(s){
   const worked=new Map(); for(const e of s.ex||[]){ if(e.warm) continue; const m=(muscleOf(e.name)[0]||[])[0]; if(m) worked.set(m,(worked.get(m)||0)+(e.log||[]).filter(x=>!x.w).length); }
   /* Auto leaves out whatever this session already hit properly; a chosen group is his call */
   const skipMus= xs.focus==="auto"? new Set([...worked].filter(([,n])=>n>=3).map(([m])=>m)) : new Set();
-  const b=quickBuild({focus:xs.focus,min:xs.min,eq:extrasEq(s),exclude,skipMus});
+  const b=quickBuild({focus:xs.focus,min:xs.min,eq:extrasEq(s),exclude,skipMus,fill:true});
   return {...b,name:`Extras · ${xs.focus==="auto"?"auto":xFocusLbl(xs.focus).toLowerCase()} · ${xs.min} min`};
 }
 function extrasCard(s,mode){
@@ -5682,7 +5684,7 @@ function quickCard(){
   return h("div",{class:"card stack",id:"qsCard",style:"gap:10px"},head,
     chipRow("Time",[[15,"15 min"],[20,"20 min"],[30,"30 min"],[45,"45 min"]],qs.min,v=>qs.min=v),
     chipRow("Kit",Object.entries(QEQ).map(([k,v])=>[k,v.lbl]),qs.eq,v=>qs.eq=v),
-    chipRow("Focus",Object.entries(QFOCUS).map(([k,v])=>[k,v.lbl]),qs.focus,v=>qs.focus=v),
+    chipRow("Focus",Object.entries(QFOCUS).filter(([,v])=>!v.x).map(([k,v])=>[k,v.lbl]),qs.focus,v=>qs.focus=v),
     note,
     h("div",{style:"display:flex;flex-wrap:wrap;gap:6px"},
       h("button",{type:"button",class:"btn sm",text:"Build session",on:{click:()=>{ qs.draft=quickBuild(); renderLift(); }}}),
