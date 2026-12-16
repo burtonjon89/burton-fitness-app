@@ -3524,7 +3524,7 @@ function warmupBtn(s,e,ei){
 /* Drop sets and failure (v139). A drop set (x.drop) is a lighter set straight after a main set, taken to failure: it counts as half a hard set
    and is left out of history, so next session's weights aren't pulled down. x.fail marks a set taken to failure; plan flags "drop"/"fail"
    mark the last set. The coach nudge offers both on the last set of an isolation lift when every set so far reached the top of the range:
-   never on compounds, bodyweight or assisted lifts, a tennis day, or a maintenance week, and at most twice a session. */
+   (at least 2 sets done first, so not straight after set 1 on a trimmed day), never on compounds, bodyweight or assisted lifts, a tennis day, or a maintenance week, and at most twice a session. */
 const isIsoEx = e => !e.warm&&!e.bw&&!e.assist&&/fly|flies|pec deck|lateral raise|curl|pushdown|tricep|kickback|leg ext/i.test(e.name)&&!/press|row|squat|deadlift|rdl|back ext|calf/i.test(e.name);
 function dropKg(name, kg){ kg=+kg||0; if(!kg) return ""; let d=snapKg(name,[],kg*0.78); if(!(d<kg)) d=Math.round(kg*0.75*2)/2; return Math.max(0,d); }
 function addDrop(s,ei){ const e=s.ex[ei]; const ref=e.log.filter(y=>!y.w&&!y.drop&&(y.done||+y.kg>0)).filter(y=>y.done).at(-1)||e.log.filter(y=>!y.w&&!y.drop).at(-1); if(!ref) return false;
@@ -3539,7 +3539,7 @@ function dropNudge(s,e,ei){
   if(e.nudge||e.dropPlan||e.dl||!isIsoEx(e)||e.log.some(y=>y.drop||y.fail)) return null;
   try{ if(tennisDay(s.date)) return null; }catch{}
   const main=e.log.filter(y=>!y.w&&!y.extra); const done=main.filter(y=>y.done), left=main.filter(y=>!y.done);
-  if(left.length!==1||!done.length||!done.every(y=>+y.reps>=e.hi)) return null;
+  if(left.length!==1||done.length<2||!done.every(y=>+y.reps>=e.hi)) return null; // one set isn't a pattern: on a 2-set day (readiness, tennis) it waits
   const used=s.ex.filter((o,i)=>i!==ei&&(o.nudge==="yes"||o.nudge==="no")).length; if(used>=2) return null;
   const lk=done.at(-1).kg; const dk=lk? dropKg(e.name,lk) : "";
   return h("div",{class:"stack",style:"gap:6px"},h("div",{class:"nudge good",style:"font-size:13px"},h("span",{text:`Coach: every set so far hit ${e.hi}+. Take this last one to failure${dk!==""?`, then drop straight to about ${dk} kg and go to failure again`:", then do a drop set"}.`})),
