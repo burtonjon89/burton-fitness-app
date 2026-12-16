@@ -1055,7 +1055,7 @@ const dirtyDays = new Set(); let weekDirty = null; // local edits this session w
 let reviews = [];
 let week = {start:weekStart(date),done:{},extras:[]};
 const busyTick=new Set();
-const BUILD="v141";
+const BUILD="v142";
 let tapLog=[]; const logTap=(m)=>{ tapLog.push(`${new Date().toISOString().slice(11,23)} ${BUILD} ${m}`); tapLog=tapLog.slice(-25); };
 let tab="today", cat="Shakes & pouches", addMeal=mealNow(), estMeal=mealNow(), extraType="Core";
 
@@ -1716,7 +1716,7 @@ const EX_ALIAS=[[/single.?arm.*pulldown/,"One_Arm_Lat_Pulldown"],[/pulldown/,"Wi
   [/hack squat/,"Hack_Squat"],[/smith machine squat/,"Smith_Machine_Squat"],[/goblet squat(?! hold)/,"Goblet_Squat"],[/bulgarian|split squat/,"Split_Squat_with_Dumbbells"],[/db step.?up/,"Dumbbell_Step_Ups"],
   [/romanian|\brdl/,"Romanian_Deadlift"],[/leg extension/,"Leg_Extensions"],[/seated leg curl/,"Seated_Leg_Curl"],[/lying leg curl/,"Lying_Leg_Curls"],[/swiss ball leg curl/,"Ball_Leg_Curl"],[/pull.?through/,"Pull_Through"],
   [/leg press calf/,"Calf_Press_On_The_Leg_Press_Machine"],[/seated calf/,"Seated_Calf_Raise"],[/smith machine calf/,"Smith_Machine_Calf_Raise"],[/^leg press/,"Leg_Press"],
-  [/cable lateral/,"Cable_Seated_Lateral_Raise"],[/incline lateral/,"One-Arm_Incline_Lateral_Raise"],[/lateral raise/,"Side_Lateral_Raise"],[/db shoulder press/,"Dumbbell_Shoulder_Press"],[/machine shoulder press/,"Machine_Shoulder_Military_Press"],
+  [/cable lateral/,"One-Arm_Side_Laterals"],[/incline lateral/,"One-Arm_Incline_Lateral_Raise"],[/lateral raise/,"Side_Lateral_Raise"],[/db shoulder press/,"Dumbbell_Shoulder_Press"],[/machine shoulder press/,"Machine_Shoulder_Military_Press"],
   [/cable external rotation/,"External_Rotation_with_Cable"],[/db shrug/,"Dumbbell_Shrug"],[/barbell shrug/,"Barbell_Shrug"],[/cable shrug/,"Cable_Shrugs"],[/machine shrug/,"Leverage_Shrug"],
   [/single.?arm db row/,"One-Arm_Dumbbell_Row"],[/single.?arm cable row/,"Seated_One-arm_Cable_Pulley_Rows"],[/seated cable row/,"Seated_Cable_Rows"],[/machine row|chest.?supported row/,"Leverage_Iso_Row"],
   [/back extension/,"Hyperextensions_Back_Extensions"],[/suitcase carry|farmer/,"Farmers_Walk"],[/push.?ups?\b/,"Pushups"],[/child'?s pose/,"Childs_Pose"],[/world'?s greatest/,"Worlds_Greatest_Stretch"],[/cat.?cow/,"Cat_Stretch"]];
@@ -5511,6 +5511,7 @@ const FORM=[
  [/curl/,"Elbows pinned at your sides, full range, squeeze at the top.","Swinging the weight up.","Elbows pinned."],
  [/pushdown/,"Elbows locked to your sides; push to straight arms and squeeze the triceps.","Elbows flaring, shoulders rolling in.","Elbows still."],
  [/overhead.*tricep|tricep.*ext|overhead ext/,"Elbows pointing up and in; lower behind the head to a deep stretch, then straighten.","Elbows flaring wide.","Deep stretch, elbows in."],
+ [/cable lateral/,"Stand side-on to a low pulley, handle in the far hand so the cable crosses in front of you; free hand on the frame. Raise out to shoulder height leading with the elbow, 2 s down.","Leaning away to swing it up, or shrugging.","Elbow leads, 2 s down."],
  [/lateral raise/,"Slight forward lean; raise out to the sides to shoulder height, leading with the elbows.","Shrugging or swinging.","Lead with elbows, no shrug."],
  [/shoulder press|overhead press/,"Ribs down, glutes tight; press straight up so the arms finish by your ears.","Arching the lower back.","Ribs down."],
  [/shrug/,"Shoulders straight up to the ears, pause a second, lower slowly.","Rolling the shoulders.","Up, pause, down."],
