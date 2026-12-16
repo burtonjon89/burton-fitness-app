@@ -1055,7 +1055,7 @@ const dirtyDays = new Set(); let weekDirty = null; // local edits this session w
 let reviews = [];
 let week = {start:weekStart(date),done:{},extras:[]};
 const busyTick=new Set();
-const BUILD="v146"; if(window.P87_CONFIG) window.P87_CONFIG.version=BUILD; // the update bar compares version.json with this, so BUILD is the one place to bump
+const BUILD="v147"; if(window.P87_CONFIG) window.P87_CONFIG.version=BUILD; // the update bar compares version.json with this, so BUILD is the one place to bump
 let tapLog=[]; const logTap=(m)=>{ tapLog.push(`${new Date().toISOString().slice(11,23)} ${BUILD} ${m}`); tapLog=tapLog.slice(-25); };
 let tab="today", cat="Shakes & pouches", addMeal=mealNow(), estMeal=mealNow(), extraType="Core";
 
@@ -3236,15 +3236,15 @@ function newSession(dayId, onDate, opts){
       const {ckNote,calDue,...rest}=e; ex[i]={...rest,sets:n,log,dl:true}; }
     deloadNote=`Maintenance week, lighter training: last time's weights, ${cut} set${cut===1?"":"s"} fewer, reps at the bottom of the range. Finish each set feeling you had about 2 more in you.`; }
   let recov=null; if(!past){ try{ const mr=muscleReadiness(); const ms=new Set(ex.filter(e=>!e.warm).map(e=>(muscleOf(e.name)[0]||[])[0]).filter(Boolean)); recov=Object.fromEntries(mr.filter(x=>ms.has(x.m)).map(x=>[x.m,x.st])); }catch{} }
-  // tennis rules for every session, not just combined ones: tennis today or tomorrow means no direct triceps or dips and pressing cut to 2 sets;
-  // tennis today also means two leg lifts at most and no leg isolation, so there's something left for the match
+  // tennis rules for every session, not just combined ones: tennis today means no direct triceps or dips and pressing cut to 2 sets
+  // (the day before is fine for triceps and chest: Jon's call, 16 Dec); tennis today also means two leg lifts at most and no leg isolation, so there's something left for the match
   let tennisNote=null;
-  if(!past){ const tnT=tennisDay(d), tnN=tennisDay(dayOff(d,1)); if(tnT||tnN){ const prim=e=>(muscleOf(e.name)[0]||[])[0], legs=e=>{ const m=prim(e); return m==="Quads"||m==="Hamstrings & glutes"; }; const gone=[], cut=[];
+  if(!past){ const tnT=tennisDay(d); if(tnT){ const prim=e=>(muscleOf(e.name)[0]||[])[0], legs=e=>{ const m=prim(e); return m==="Quads"||m==="Hamstrings & glutes"; }; const gone=[], cut=[];
     for(let i=ex.length-1;i>=0;i--){ const e=ex[i]; if(e.warm) continue; if(prim(e)==="Triceps"||/\bdips?\b/i.test(e.name)){ gone.unshift(e.name); ex.splice(i,1); } }
     for(const e of ex) if(!e.warm&&(e.rest||0)>=60&&prim(e)==="Chest"&&e.log.length>2){ e.log=e.log.slice(-2); e.sets=2; cut.push(e.name); }
-    if(tnT){ for(let i=ex.length-1;i>=0;i--){ const e=ex[i]; if(!e.warm&&legs(e)&&(e.rest||0)<60){ gone.unshift(e.name); ex.splice(i,1); } }
+    { for(let i=ex.length-1;i>=0;i--){ const e=ex[i]; if(!e.warm&&legs(e)&&(e.rest||0)<60){ gone.unshift(e.name); ex.splice(i,1); } }
       const lm=ex.filter(e=>!e.warm&&legs(e)&&(e.rest||0)>=60); for(const e of lm.slice(2)){ gone.unshift(e.name); ex.splice(ex.indexOf(e),1); } }
-    if(gone.length||cut.length) tennisNote=`Tennis ${tnT?"tonight":"tomorrow"}: ${[gone.length?`left out ${gone.join(", ")}`:"",cut.length?`${cut.join(", ")} cut to 2 sets`:""].filter(Boolean).join("; ")}.${gone.some(g=>/pushdown|tricep|skull|\bdips?\b|kickback/i.test(g))?" Make up triceps on a non-tennis day.":""}`; } }
+    if(gone.length||cut.length) tennisNote=`Tennis tonight: ${[gone.length?`left out ${gone.join(", ")}`:"",cut.length?`${cut.join(", ")} cut to 2 sets`:""].filter(Boolean).join("; ")}.${gone.some(g=>/pushdown|tricep|skull|\bdips?\b|kickback/i.test(g))?" Make up triceps on a non-tennis day.":""}`; } }
   if(!past) for(const e of ex){ if(e.warm||e.dl||!(e.drop||e.fail)||!e.log.length) continue; const L=e.log.length-1;
     const lf=(exHistory(e.name,id).filter(x=>x.date<d&&x.sets.length).at(-1)||{sets:[]}).sets.filter(x=>x.fail&&(+x.kg||0)===(+e.log[L].kg||0)).at(-1);
     e.log[L]={...e.log[L],fail:true,...(lf&&+lf.reps>(+e.log[L].reps||0)?{reps:+lf.reps}:{})}; if(e.drop&&!e.bw&&!e.assist) e.dropPlan=true; }
@@ -3256,7 +3256,7 @@ function newSession(dayId, onDate, opts){
    given) are offered when a later planned day starts, and slot into that day's order where they fit, not just at the end.
    Not offered: sets short (partials), the planned cuts (tennis, maintenance week, readiness: those never reach s.skip), anything
    skipped for pain or by choice, hotel sessions, anything already done again since, or already in today's session.
-   Held back (shown, not offered): triceps/dips on a tennis day or the day before, legs on a tennis day, a muscle marked sore,
+   Held back (shown, not offered): triceps/dips on a tennis day, legs on a tennis day, a muscle marked sore,
    and a session already cut to fit the time he has. */
 const MK_SKIP_OK = s => { const w=whyList(s.skip); return !w.includes("pain") && !(w.length&&w.every(x=>x==="choice")); };
 function madeUp(src){ const m=new Map(); for(const x of Object.values(lifts)) if(x.status==="done") for(const e of x.ex||[]) if(e.mk&&e.mk.from===src.id&&(e.log||[]).length) m.set(exKey(e.name),`${e.name} on ${x.date}`); return m; }
@@ -3279,8 +3279,8 @@ function makeupList(s){
 }
 /* why it can't go in today, or null */
 function makeupHold(s,it){
-  const d=s.date, m=(muscleOf(it.name)[0]||[])[0], tnT=tennisDay(d), tnN=tennisDay(dayOff(d,1));
-  if((tnT||tnN)&&(m==="Triceps"||/\bdips?\b/i.test(it.name))) return `tennis ${tnT?"tonight":"tomorrow"}, so no direct triceps`;
+  const d=s.date, m=(muscleOf(it.name)[0]||[])[0], tnT=tennisDay(d);
+  if(tnT&&(m==="Triceps"||/\bdips?\b/i.test(it.name))) return "tennis tonight, so no direct triceps";
   if(tnT&&(m==="Quads"||m==="Hamstrings & glutes")) return "tennis tonight, so legs stay fresh";
   if(s.time&&((s.time.cut||[]).length||(s.time.sets||0)>0)) return `today's already cut to fit ${s.time.avail} min`;
   let st=null; try{ st=(muscleReadiness().find(x=>x.m===m)||{}).st; }catch{} if(st==="sore") return `${String(m).toLowerCase()} is marked sore`;
@@ -5061,8 +5061,8 @@ function weekPlan(wsArg){
   const missed= future? [] : P? (missedDays.length? [...owed] : []) : owed.filter(id=>MAIN_DOW[id]<dow);
   // an away day he's taken out of his picks stays a rest day: no hotel session pencilled back onto it
   const days=[]; for(let i=Math.max(0,dow);i<7;i++){ const k=dayOff(ws,i); if(i===dow&&trainedOn(k)) continue; if(P&&!P.has(k)&&trainAway(k)) continue; days.push(k); }
-  // tennis rules at home: no triceps-heavy upper day the day before tennis; chest-led full body not on or the day before tennis. Away days take a hotel session.
-  const ok=(id,k)=>{ if(trainAway(k)) return true; const t=tennisDay(k), nt=tennisDay(dayOff(k,1)); if(id==="d3") return !t&&!nt; if(id==="d1") return !nt; return true; };
+  // tennis rules at home: chest-led full body not on a tennis day (the day before is fine for chest and triceps). Away days take a hotel session.
+  const ok=(id,k)=>{ if(trainAway(k)) return true; if(id==="d3") return !tennisDay(k); return true; };
   let best=owed.map(()=>null), bestScore=-1e9;
   const rec=(i,asg)=>{
     if(i===owed.length){ let sc=0;
@@ -5089,13 +5089,13 @@ function reschedCard(){
   const home=r.placed.filter(x=>!x.hotel);
   const pair= r.owed.length>=2? (r.unplaced.length? [r.unplaced[0], r.todayId||(home[0]||{}).id||r.unplaced[1]] : [r.todayId||(home[0]||{}).id, (home.find(x=>x.id!==(r.todayId||(home[0]||{}).id))||{}).id]).filter(Boolean) : [];
   const canMerge=pair.length===2&&pair[0]!==pair[1];
-  const tn=tennisDay(dayOff(today,1)); const startId=r.todayId||(r.placed.find(x=>x.d===today&&!x.hotel)||{}).id||null;
+  const tn=tennisDay(today); const startId=r.todayId||(r.placed.find(x=>x.d===today&&!x.hotel)||{}).id||null;
   return h("div",{class:"card stack",style:"gap:8px"},
     h("div",{style:"display:flex;justify-content:space-between;align-items:baseline;gap:8px"},h("strong",{text:allAway?"Still open this week":"Missed this week"}),h("button",{type:"button",class:"btn alt sm",text:"Hide",on:{click:()=>{ LS.set("reschedHide",r.ws+r.missed.join("")+r.missedDays.join("")); renderLift(); }}})),
     h("p",{style:"margin:0;font-size:14px",text:`${lead} ${r.placed.length?(r.picks?"Here's how the rest fits (a ? is a suggested make-up day you haven't picked):":"Make-up days that work around tennis:"):""}`}),
     r.placed.length? h("div",{class:"list"},...r.placed.map(x=>h("div",{class:"row",style:"padding:7px 12px"},h("div",{class:"nm"},h("div",{style:"font-size:14px",text:x.hotel?`${pShort(x.id)} as a hotel session`:pName(x.id)})),h("span",{class:"num",style:x.d===today?"color:var(--protein);font-weight:600":"",text:(x.d===today?"today":parseIso(x.d).toLocaleDateString("en-AU",{weekday:"long"}))+(x.sugg?" ?":"")})))) : null,
     r.unplaced.length? h("p",{class:"note",style:"margin:0",text:`${r.unplaced.map(pShort).join(" and ")} won't fit on a day of its own.${canMerge?"":" Let it go this week, or cover the gaps with a quick session below."}`}) : null,
-    canMerge? h("p",{class:"note",style:"margin:0",text:`Short on time? Combine ${pair.map(pShort).join(" + ")} into one 45-minute session: the main lifts from both, then accessories for whatever is furthest behind.${tn?" Tennis tomorrow, so it leaves out direct triceps work and trims pressing to 2 sets.":""} Each day is ticked off only if you train it.`}) : null,
+    canMerge? h("p",{class:"note",style:"margin:0",text:`Short on time? Combine ${pair.map(pShort).join(" + ")} into one 45-minute session: the main lifts from both, then accessories for whatever is furthest behind.${tn?" Tennis tonight, so it leaves out direct triceps work and trims pressing to 2 sets.":""} Each day is ticked off only if you train it.`}) : null,
     h("div",{style:"display:flex;flex-wrap:wrap;gap:6px"},
       startId? h("button",{type:"button",class:"btn sm",text:`Start ${pShort(startId)} now`,on:{click:()=>startPlanned(PLAN.find(p=>p.id===startId))}}) : null,
       canMerge? h("button",{type:"button",class:"btn "+(startId?"alt ":"")+"sm",text:`Combine ${pair.map(pShort).join(" + ")}`,on:{click:()=>startCombined(pair)}}) : null));
@@ -5173,8 +5173,8 @@ function combinedSession(ids,d,cap=SESSION_CAP){
   const full=cap==="full"||ids.length===1;
   const parts=ids.map(id=>newSession(baseId(id),d)); const seen=new Set(), warm=[], main=[], acc=[];
   parts.forEach((p,pi)=>p.ex.forEach(e=>{ const k=exKey(e.name); if(seen.has(k)) return; seen.add(k); if(e.warm){ if(pi===0||(cap==="full"||cap>=90)&&warm.length<4) warm.push(e); return; } ((e.rest||0)>=60?main:acc).push({...e,ss:false,from:ids[pi]}); }));
-  const nt=tennisDay(dayOff(d,1))||tennisDay(d); const prim=e=>(muscleOf(e.name)[0]||[])[0];
-  if(nt){ for(let i=acc.length-1;i>=0;i--) if(prim(acc[i])==="Triceps"||/\bdip/i.test(acc[i].name)) acc.splice(i,1); main.forEach(e=>{ if(prim(e)==="Chest"&&e.log.length>2) e.log=e.log.slice(-2); }); } // tennis tomorrow: no direct triceps, pressing trimmed
+  const nt=tennisDay(d); const prim=e=>(muscleOf(e.name)[0]||[])[0];
+  if(nt){ for(let i=acc.length-1;i>=0;i--) if(prim(acc[i])==="Triceps"||/\bdip/i.test(acc[i].name)) acc.splice(i,1); main.forEach(e=>{ if(prim(e)==="Chest"&&e.log.length>2) e.log=e.log.slice(-2); }); } // tennis tonight: no direct triceps, pressing trimmed (the day before is fine)
   if(tennisDay(d)){ const legs=m=>m==="Quads"||m==="Hamstrings & glutes"; for(let i=acc.length-1;i>=0;i--) if(legs(prim(acc[i]))) acc.splice(i,1); const lm=main.filter(e=>legs(prim(e))); for(const e of lm.slice(2)) main.splice(main.indexOf(e),1); } /* tennis tonight: two leg compounds only, no leg isolation, so the legs are still there for the match */
   const tl=list=>timeLeftOf([...warm,...list]);
   const cid=`${d}-c-${ids.map(x=>x.replace(":","")).join("-")}`, cname=ids.length===1? `Brought forward · ${pShort(baseId(ids[0]))}` : `Combined · ${ids.map(pLbl).join(" + ")}`;
@@ -5207,7 +5207,7 @@ function comboCard(ld,away){
   const single=pick.length===1&&isNext(pick[0]), cap=single? "full" : comboCap;
   const capRow= single? null : h("div",{class:"chips"},h("span",{class:"note",style:"align-self:center",text:"Time I have:"}),...[45,60,75,90,"full"].map(m=>h("button",{type:"button",class:"chip","aria-pressed":String(comboCap===m),text:m==="full"?"Both in full":m+" min",on:{click:()=>{ comboCap=m; renderLift(); }}})));
   if(pick.length===2||single){ try{ const s=combinedSession(pick,ld,cap), ex=s.ex.filter(e=>!e.warm), full=pick.reduce((a,id)=>a+parseProgram(program[baseId(id)]).filter(e=>!e.warm).reduce((b,e)=>b+(+e.sets||0),0),0), sets=ex.reduce((a,e)=>a+e.log.length,0);
-    const notes=[]; if(tennisDay(ld)) notes.push("Tennis tonight: two leg lifts only and no leg isolation; no direct triceps or dips, and pressing is cut to 2 sets. Leave 2 reps in reserve on the leg lifts, and train in the morning if you can."); if(tennisDay(dayOff(ld,1))) notes.push("Tennis tomorrow: no direct triceps, and pressing is trimmed.");
+    const notes=[]; if(tennisDay(ld)) notes.push("Tennis tonight: two leg lifts only and no leg isolation; no direct triceps or dips, and pressing is cut to 2 sets. Leave 2 reps in reserve on the leg lifts, and train in the morning if you can.");
     const fw=pick.filter(isNext);
     if(fw.length){ let r=null; try{ r=weekPlan(nextWs); }catch{}
       const roomAtGym= r&&fw.every(id=>{ const x=r.plan.find(p=>p.id===baseId(id)); return x&&x.d&&!x.hotel; });
@@ -5398,7 +5398,7 @@ function quickBuild(o){
   const d=iso(new Date()), ws=weekStart(d), c=weekSets(ws), r=effReadiness(d);
   const yk=dayOff(d,-1), yMus=new Map();
   for(const s of Object.values(lifts)) if(s.status==="done"&&s.date===yk) for(const e of s.ex||[]) for(const [m,f] of muscleOf(e.name)) yMus.set(m,(yMus.get(m)||0)+f*splitSets(e.log||[],isAssist(e.name)).work.length);
-  const tennisTmrw=tennisDay(dayOff(d,1));
+  const tennisTn=tennisDay(d); /* triceps are fine the day before tennis, just not on the day */
   const SORE_MAP={shoulder:["Shoulders","Chest"],elbow:["Triceps","Biceps"],knee:["Quads"],"lower back":["Hamstrings & glutes"],hip:["Quads","Hamstrings & glutes"],chest:["Chest"],"upper back":["Back"],arms:["Biceps","Triceps"],biceps:["Biceps"],triceps:["Triceps"],quads:["Quads"],"hamstrings & glutes":["Hamstrings & glutes"],calves:["Calves"]};
   const soreAreas=nigglesFor(histDay(d)).filter(n=>n.level>=2).map(n=>String(n.area).toLowerCase()); const soreMus=new Set(soreAreas.flatMap(a=>SORE_MAP[a]||[]));
   const allowed=FO.ms;
@@ -5406,8 +5406,8 @@ function quickBuild(o){
   let MR={}, MRJ={}; try{ for(const x of muscleReadiness()){ MR[x.m]=x.st; MRJ[x.m]=x.joint; } }catch{}
   const jointBad=(name,m)=>(MRJ[m]||[]).some(j=>{ const R=JOINT_RULES[j]||JOINT_RULES[j[0].toUpperCase()+j.slice(1)]; return R&&R.hit.test(name); });
   const mrPen=m=> MR[m]==="today"? 1.5 : MR[m]==="rec"? 0.8 : MR[m]==="caution"? 0.3 : ((yMus.get(m)||0)>=3? 1 : 0);
-  const noTri=tennisTmrw;
-  let ms=MUSCLES_BASE.map(([m,lo])=>({m,gap:Math.max(0,lo-c[m])/lo+(PRIORITY.includes(m)?0.08:0)-mrPen(m)-(tennisTmrw&&m==="Triceps"?2:0)}))
+  const noTri=tennisTn;
+  let ms=MUSCLES_BASE.map(([m,lo])=>({m,gap:Math.max(0,lo-c[m])/lo+(PRIORITY.includes(m)?0.08:0)-mrPen(m)-(tennisTn&&m==="Triceps"?2:0)}))
     .filter(x=>(!allowed||allowed.includes(x.m))&&!soreMus.has(x.m)&&MR[x.m]!=="sore"&&!SKIP.has(x.m)&&!(only&&noTri&&x.m==="Triceps")).sort((a,b)=>b.gap-a.gap);
   if(F==="full"){ const up=ms.filter(x=>QFOCUS.upper.ms.includes(x.m)&&x.m!=="Core"), lo=ms.filter(x=>QFOCUS.lower.ms.includes(x.m)&&x.m!=="Core"); const mix=[]; while(up.length||lo.length){ if(up.length) mix.push(up.shift()); if(lo.length) mix.push(lo.shift()); } ms=mix; }
   ms= only? ms : ms.filter(x=>x.gap>-1).slice(0,slots);
@@ -5447,14 +5447,14 @@ function quickBuild(o){
   const short=ms.filter(x=>picks.some(p=>p[1]===x.m)&&c[x.m]<MUSCLES_BASE.find(y=>y[0]===x.m)[1]).map(x=>`${x.m.toLowerCase()} ${+c[x.m].toFixed(1)}/${MUSCLES_BASE.find(y=>y[0]===x.m)[1]}`);
   const leftOut=[...new Set([...(allowed||[]).filter(m=>soreMus.has(m)||MR[m]==="sore"),...(only&&noTri&&(allowed||[]).includes("Triceps")?["Triceps"]:[])])];
   return {name:`Quick · ${MIN} min · ${(QEQ[EQ]||QEQ.gym).lbl}${focusTxt}`, exs, est:Math.round(est(exs)),
-    why:`${only? `${FO.lbl} focus${short.length?`; furthest behind this week: ${short.slice(0,3).join(", ")} sets`:""}.` : short.length?`Targets what's furthest behind this week: ${short.slice(0,4).join(", ")} sets.`:"Weekly sets are near target; this keeps everything ticking over."}${tennisTmrw?" No triceps: tennis tomorrow.":""}${only&&leftOut.length&&!(leftOut.length===1&&leftOut[0]==="Triceps"&&tennisTmrw)?` Leaves out ${leftOut.map(m=>m.toLowerCase()).join(" and ")}: sore.`:""}${!only&&soreMus.size?` Leaves out ${[...soreMus].map(m=>m.toLowerCase()).join(" and ")} because you flagged your ${soreAreas.filter(a=>SORE_MAP[a]).join(" and ")}.`:""}${SKIP.size?` Skips ${[...SKIP].map(m=>m.toLowerCase()).join(", ")}: already trained in this session.`:""}${red?" Readiness is red, so 2 sets each.":""}`};
+    why:`${only? `${FO.lbl} focus${short.length?`; furthest behind this week: ${short.slice(0,3).join(", ")} sets`:""}.` : short.length?`Targets what's furthest behind this week: ${short.slice(0,4).join(", ")} sets.`:"Weekly sets are near target; this keeps everything ticking over."}${tennisTn?" No triceps: tennis tonight.":""}${only&&leftOut.length&&!(leftOut.length===1&&leftOut[0]==="Triceps"&&tennisTn)?` Leaves out ${leftOut.map(m=>m.toLowerCase()).join(" and ")}: sore.`:""}${!only&&soreMus.size?` Leaves out ${[...soreMus].map(m=>m.toLowerCase()).join(" and ")} because you flagged your ${soreAreas.filter(a=>SORE_MAP[a]).join(" and ")}.`:""}${SKIP.size?` Skips ${[...SKIP].map(m=>m.toLowerCase()).join(", ")}: already trained in this session.`:""}${red?" Readiness is red, so 2 sets each.":""}`};
 }
 async function quickClaude(){
   if(qs.focus==="recovery"){ qs.draft=recoveryBuild(); renderLift(); return; } // fixed flow: nothing for Claude to design
   if(!sample){ toast("Claude isn't available in this view"); return; }
   qs.busy=true; renderLift();
   const d=iso(new Date()), r=effReadiness(d);
-  const prompt=`${coach()}\n\nHe has ${qs.min} minutes and this equipment: ${QEQ[qs.eq].lbl}${qs.focus!=="auto"?`; he wants ${QFOCUS[qs.focus].lbl.toLowerCase()} focus`:""}. Where he is / what's available: "${qs.note||"not given"}".\n${setsText()}\nReadiness today: ${r?readinessLine(r):"unknown"}${tennisDay(dayOff(d,1))?" Tennis tomorrow: no triceps work.":""}\n${niggleText(7)}\nExercises he already knows (reuse these names where the kit allows so his weights carry over): ${knownExNames().join(", ")}.\n\nBuild one session that fits inside ${qs.min} minutes including a 2-minute warm-up, using only the equipment available. Prioritise muscles furthest behind their weekly target, protect anything sore, compounds first, supersets for accessories when time is short. Sets take about 30 seconds; rest 45 seconds (60 for main compounds; supersets share rest). Return ONLY JSON: {"name":"short session title","why":"one sentence","exercises":[{"name":"exercise","sets":number,"reps":"8-12","superset_with_previous":boolean,"flags":"any of: each, bw, 60"}]}`;
+  const prompt=`${coach()}\n\nHe has ${qs.min} minutes and this equipment: ${QEQ[qs.eq].lbl}${qs.focus!=="auto"?`; he wants ${QFOCUS[qs.focus].lbl.toLowerCase()} focus`:""}. Where he is / what's available: "${qs.note||"not given"}".\n${setsText()}\nReadiness today: ${r?readinessLine(r):"unknown"}${tennisDay(d)?" Tennis tonight: no triceps work.":""}\n${niggleText(7)}\nExercises he already knows (reuse these names where the kit allows so his weights carry over): ${knownExNames().join(", ")}.\n\nBuild one session that fits inside ${qs.min} minutes including a 2-minute warm-up, using only the equipment available. Prioritise muscles furthest behind their weekly target, protect anything sore, compounds first, supersets for accessories when time is short. Sets take about 30 seconds; rest 45 seconds (60 for main compounds; supersets share rest). Return ONLY JSON: {"name":"short session title","why":"one sentence","exercises":[{"name":"exercise","sets":number,"reps":"8-12","superset_with_previous":boolean,"flags":"any of: each, bw, 60"}]}`;
   try{
     const res=await sample.json(prompt,{modelTier:"default"});
     const list=(Array.isArray(res?.exercises)?res.exercises:[]).filter(x=>x&&x.name).slice(0,8);
@@ -5474,7 +5474,7 @@ async function startQuick(){
 /* ---------- v144: Top-up session. An extra gym day (usually a 5th) built from what the week still needs ----------
    Order: exercises left out earlier this week (only if that muscle is still under target), then muscles under target,
    then priority muscles with room below their maximum. Nothing is added to a muscle that's already at its maximum.
-   Held back: a muscle marked sore, or worked hard in the last 48 h; triceps on a tennis day or the day before; calves on a
+   Held back: a muscle marked sore, or worked hard in the last 48 h; triceps on a tennis day (fine the day before); calves on a
    tennis day; on a tennis day legs get one compound at most, 2 sets, nothing to failure. Moderate effort, no drop sets.
    Prefers exercises that aren't in Days 1-4; where one is (e.g. Leg Press), its top-up sets count toward the week but the
    Day 1-4 progression ignores them (exHistory), so a lighter set here never lowers that day's target.
@@ -5499,7 +5499,7 @@ function tuBuild(d, minPick, spareK){
   const held=new Map();
   for(const [m] of MUSCLES_BASE){
     if(MR[m]==="sore") held.set(m,"marked sore");
-    else if((tnT||tnN)&&m==="Triceps") held.set(m,`tennis ${tnT?"tonight":"tomorrow"}`);
+    else if(tnT&&m==="Triceps") held.set(m,"tennis tonight");
     else if(tnT&&m==="Calves") held.set(m,"tennis tonight");
     else if((h48[m]||0)>=4) held.set(m,"worked hard in the last 2 days"); }
   const legs=m=>m==="Quads"||m==="Hamstrings & glutes", legCap=tnT? 1 : 9; let legN=0;
@@ -5621,7 +5621,7 @@ function topupRow(ld){
   return h("div",{class:"stack",id:"tuRow",style:"gap:6px"},btn,
     h("div",{class:"card stack",style:"gap:10px;margin:0;border:2px solid var(--protein)"},
       h("strong",{text:`${b.name} ${short(d)}`}),
-      h("p",{class:"note",style:"margin:0",text:`${all4?"Days 1–4 are done.":"Day 4 is still open: do that first if you can. This is for an extra day."} This fills only what the week still needs, at moderate effort (stop 2 reps short).${b.tnT?" Tennis tonight, so legs stay light and there's no triceps.":b.tnN?" Tennis tomorrow, so no triceps.":""}`}),
+      h("p",{class:"note",style:"margin:0",text:`${all4?"Days 1–4 are done.":"Day 4 is still open: do that first if you can. This is for an extra day."} This fills only what the week still needs, at moderate effort (stop 2 reps short).${b.tnT?" Tennis tonight, so legs stay light and there's no triceps.":""}`}),
       h("div",{class:"stack",style:"gap:4px"},sec("1 · Left out earlier this week"),h("span",{class:"note",text:mkTxt})),
       h("div",{class:"stack",style:"gap:4px"},sec("2 · Under target this week"), rows.length? h("div",{class:"list"},...rows) : h("span",{class:"note",text:"Nothing: every muscle is at target or held back today. Take the rest, or pick a walk below."})),
       heldTxt? h("div",{class:"stack",style:"gap:4px"},sec("3 · Held back"),h("span",{class:"note",text:heldTxt})) : null,
@@ -6662,7 +6662,7 @@ function guideBase(){
 function coachBase(){
   const c=weightCtx();
   const wline = c? `Weight: ${c.last.kg} kg on ${c.last.d}; started on ${T.start} at ${c.base.kg} kg${c.rate!=null?`; trend pace ${c.rate.toFixed(2)} kg/week over the last ${c.rateWks||4} weeks (positive = losing)`:""}; goals ${T.goal??"?"} kg by ${T.goalBy||"?"} and ${T.goal2??"?"} kg by ${T.goal2By||"?"}.` : "";
-  return `You are a sports dietitian and coach helping ${WHO()}, ${ABOUT()}, doing body recomposition: lose fat steadily while keeping or building muscle. He lifts 3 days a week on an upper / lower / full-body split so every muscle is trained twice a week (Day 1 upper, back-led, Monday morning; Day 2 lower, Tuesday; Day 3 full body, chest-led, Wednesday; optional Day 4 weak points; see the plan for exercises) and plays tennis, usually 1-3 times a week (logged as Tennis sessions; avoid heavy triceps the day before). At 37, tendons and joints adapt more slowly than muscle, so favour controlled progression, proper warm-ups and acting early on recurring joint niggles. Daily targets: ${T.pMin}-${T.pMax}g protein, about ${fmt(T.kMin)}-${fmt(T.kMax)} kcal, ${T.steps} steps, ${(T.water/1000).toFixed(1)} L water. ${wline} Aesthetic priority: a flatter, firmer chest with no "man boob" look in or out of a shirt, plus a tighter midsection; this comes mostly from fat loss, plus upper-chest development, back width and posture. Logged lifting weights: dumbbell lifts are per dumbbell; barbell lifts are the total including the bar; EZ-bar and preacher curls are plates only, excluding the bar; dips are machine-assisted, so lower kg means stronger; cable and machine weights are the stack number. Protein first; judge food by protein per calorie. Never suggest crash dieting. Be practical and 80/20, direct, specific, no fluff. Use Australian products and portions.`;
+  return `You are a sports dietitian and coach helping ${WHO()}, ${ABOUT()}, doing body recomposition: lose fat steadily while keeping or building muscle. He lifts 3 days a week on an upper / lower / full-body split so every muscle is trained twice a week (Day 1 upper, back-led, Monday morning; Day 2 lower, Tuesday; Day 3 full body, chest-led, Wednesday; optional Day 4 weak points; see the plan for exercises) and plays tennis, usually 1-3 times a week (logged as Tennis sessions; on a tennis day no direct triceps and only light pressing; triceps and chest are fine the day before). At 37, tendons and joints adapt more slowly than muscle, so favour controlled progression, proper warm-ups and acting early on recurring joint niggles. Daily targets: ${T.pMin}-${T.pMax}g protein, about ${fmt(T.kMin)}-${fmt(T.kMax)} kcal, ${T.steps} steps, ${(T.water/1000).toFixed(1)} L water. ${wline} Aesthetic priority: a flatter, firmer chest with no "man boob" look in or out of a shirt, plus a tighter midsection; this comes mostly from fat loss, plus upper-chest development, back width and posture. Logged lifting weights: dumbbell lifts are per dumbbell; barbell lifts are the total including the bar; EZ-bar and preacher curls are plates only, excluding the bar; dips are machine-assisted, so lower kg means stronger; cable and machine weights are the stack number. Protein first; judge food by protein per calorie. Never suggest crash dieting. Be practical and 80/20, direct, specific, no fluff. Use Australian products and portions.`;
 }
 function dayText(){
   const t=totals();
