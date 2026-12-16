@@ -2956,7 +2956,9 @@ function snapKg(name, hist, target){
   const near=g=>g.reduce((b,v)=>Math.abs(v-target)<Math.abs(b-target)?v:b,g[0]);
   let out;
   if(k==="db") out=near(DB_GRID); else if(k==="bar") out=target<12.5? 12.5 : near(BAR_GRID);
-  else if(k==="stack"){ const g=stackGrid(name,hist); out= g&&g.unit==="lb"? g.toKg(Math.round(target/LB/g.step)*g.step) : Math.round(target/(g?g.step:2.5))*(g?g.step:2.5); }
+  else if(k==="stack"){ const g=stackGrid(name,hist); out= g&&g.unit==="lb"? g.toKg(Math.round(target/LB/g.step)*g.step) : (g?g.base:0)+Math.round((target-(g?g.base:0))/(g?g.step:2.5))*(g?g.step:2.5);
+    // inside the range he's used, the nearest pin he has actually logged beats a computed grid (e.g. 52/59/66 kg, not 54/60)
+    const ws=[...new Set((hist||[]).flatMap(x=>x.sets.map(q=>+q.kg||0)).filter(v=>v>0))]; if(ws.length&&target>=Math.min(...ws)-0.01&&target<=Math.max(...ws)+0.01) out=ws.reduce((b,v)=>Math.abs(v-target)<Math.abs(b-target)?v:b,ws[0]); }
   else out=Math.round(target/2.5)*2.5;
   if(cap&&out>cap) out=cap;
   return Math.max(0,Math.round(out*10)/10);
@@ -3087,7 +3089,7 @@ function suggestCore(ex, hist){
     if(tr.n>=6) return {kg:w,reps:null,sets:2,plateau:"light",note:`${lastTxt}. ${why} Take a lighter week on this one: same weight, 2 sets, stop 3 reps short. It usually moves again straight after.`,down:true};
     if(tr.n>=4){ const v=variationFor(ex.name); return {kg:w,reps:null,swap:true,swapTo:v,plateau:"swap",note:`${lastTxt}. ${why} Time for a variation${v?`: ${v}`:""} for 4–6 weeks, then come back to this one.`,down:true}; }
     if(tr.bw||!w) return {kg:w||"",reps:null,plateau:"reps",note:`${lastTxt}. ${why} Make it harder a different way: hold a light dumbbell, or take 3 seconds on the way down and pause at the hardest point.`,down:true};
-    const nw=snapKg(ex.name,hist,w*0.9), nhi=ex.hi+3; return {kg:nw<w?nw:w,reps:nhi,plateau:"reps",note:`${lastTxt}. ${why} Change the rep range: ${nw<w?nw:w} kg for ${ex.hi+1}–${nhi} reps for the next 2 weeks, then come back up to ${w} kg.`,down:true};
+    const nw=snapKg(ex.name,hist,w*0.9), nhi=ex.hi+3; return {kg:nw<w?nw:w,reps:ex.hi+1,plateau:"reps",note:`${lastTxt}. ${why} Change the rep range: ${nw<w?nw:w} kg for ${ex.hi+1}–${nhi} reps for the next 2 weeks, then come back up to ${w} kg.`,down:true};
   }
   // nothing left two sessions running at the same weight and no extra reps: fatigue, so hold and back off a rep
   if(maxed && prev && rirOf(prev)===0 && topOf(prev)===w && repsAt(last,w)<=repsAt(prev,w)) return {kg:w,reps:null,note:`${lastTxt}. Nothing left two sessions running and no extra reps: that's fatigue, not weakness. Same weight, stop 1 rep short on every set, and let it come back.`};
@@ -3133,7 +3135,7 @@ function checkinCall(name){
   const rv=[...reviews].sort((a,b)=>a.at<b.at?1:-1)[0]; if(!rv||!rv.r||!Array.isArray(rv.r.lifts)||(Date.now()-rv.at)>=9*864e5) return null;
   const key=exKey(name), l=rv.r.lifts.find(x=>exKey(x.name||"")===key); if(!l) return null;
   if(Object.values(lifts).some(s=>s.status==="done"&&(s.start||0)>rv.at&&(s.ex||[]).some(e=>exKey(e.name)===key&&(e.log||[]).some(x=>x.done)))) return null;
-  const d=String(l.detail||""); const kgM=d.match(/(\d+(?:\.\d+)?)\s*kg/i); const kg=kgM? +kgM[1] : null; const rest=d.replace(/(\d+(?:\.\d+)?)\s*kg/gi," ");
+  const d=String(l.detail||""); const kgM=/\bsame (?:assists?|weights?)\b/i.test(d)? null : d.match(/(\d+(?:\.\d+)?)\s*kg/i); const kg=kgM? +kgM[1] : null; const rest=d.replace(/(\d+(?:\.\d+)?)\s*kg/gi," ");
   let list=null, reps=null, n=0, plus1=false, last=null; const NW={one:1,two:2,three:3,"1":1,"2":2,"3":3};
   // "turn the last 6 into 7+", "make the last set 9+": only the last working set moves
   const lsm=rest.match(/\b(?:make|turn|get|take) the last (?:set|\d{1,2})(?:\s*(?:into|to|up to))?\s*(\d{1,2})\s*\+?/i);
@@ -3149,12 +3151,12 @@ function checkinCall(name){
   else if(/\b(\d{2})\s*\+?\s*m\b/i.test(rest)&&/metres|\(m\)/i.test(name)) reps=parseInt(rest.match(/\b(\d{2})\s*\+?\s*m\b/i)[1]);
   else { const m= rest.match(/sets? of\s*(\d{1,2})/i) || rest.match(/\d\s*x\s*(\d{1,2})/i) || rest.match(/\b(?:aim for|build (?:every set |toward )?(?:to )?|push (?:every set )?(?:toward|to)|beat|hit|for|to)\s*(\d{1,2})(?!\s*(?:[-–]\s*\d+\s*)?(?:working|sets?\b|s\b|seconds|min|weeks|degrees))/i); if(m) reps=parseInt(m[1]); }
   if(reps!=null&&(reps<1||reps>40)) reps=null; if(last!=null&&(last<1||last>40)) last=null;
-  return {l,rv,kg,reps,list,n,plus1,last,down:/deload|drop|back.?off|reduce|lighter/i.test(String(l.call||"")),toward:/toward|build/i.test(rest)};
+  return {l,rv,kg,reps,list,n,plus1,last,every:/\b(?:every|all|each) sets?\b|\bacross\b/i.test(rest),down:/deload|drop|back.?off|reduce|lighter/i.test(String(l.call||"")),toward:/toward|build/i.test(rest)};
 }
 function applyCheckin(e){
   if(e.warm) return e; const c=checkinCall(e.name); if(!c||(c.kg==null&&c.reps==null&&!c.list&&!c.plus1&&c.last==null)) return e;
   const top=Math.max(0,...e.log.map(x=>+x.kg||0)); const useKg=c.kg!=null&&!e.bw;
-  let log=e.log.map(x=>{ if(!useKg) return {...x}; const k=+x.kg||0; if(e.assist||!top||k>=top) return {...x,kg:c.kg}; return {...x,kg: c.kg<top? snapKg(e.name,exHistory(e.name).filter(y=>y.sets.length),k*c.kg/top) : k}; });
+  let log=e.log.map(x=>{ if(!useKg) return {...x}; const k=+x.kg||0; if(e.assist||!top||k>=top) return {...x,kg:c.kg}; return {...x,kg: c.kg<top||c.every? c.kg : k}; });
   const nt=Math.max(0,...log.map(x=>+x.kg||0)); let i=0;
   // what was done on each set last time, so a "build toward" call moves a couple of reps a session, not all the way in one go
   const lastS=exHistory(e.name).filter(y=>y.sets.length).at(-1), was=j=>{ const q=lastS&&(lastS.sets[j]||lastS.sets.at(-1)); return q&&(+q.kg||0)===(+log[j].kg||0)? +q.reps||0 : null; };
@@ -3165,7 +3167,7 @@ function applyCheckin(e){
     const top=log.map((x,j)=>(+x.kg||0)>=nt?j:-1).filter(j=>j>=0); let left=c.plus1? c.n : Math.max(0,c.n-top.filter(j=>(+log[j].reps||0)>=c.reps).length);
     for(const j of top){ if(!left) break; const cur=+log[j].reps||0, w=was(j), want= c.plus1? (w??cur)+1 : c.reps; if(cur<want||c.plus1){ log[j]={...log[j],reps:Math.min(want,(e.hi||want)+5)}; left--; } }
     log=log.map((x,j)=>({...x,reps:floor(+x.reps||0,j)}));
-  } else log=log.map((x,j)=>{ if((+x.kg||0)<nt) return x; let r= c.list? (c.list[i]??c.list.at(-1)) : c.reps; i++; const w=was(j); if(r!=null&&c.toward&&!c.list&&w!=null) r=Math.min(r,w+2); r=floor(r,j); return r!=null? {...x,reps:r} : x; });
+  } else { let tw=-1; log=log.map((x,j)=>{ if((+x.kg||0)<nt) return {...x,reps:floor(+x.reps||0,j)}; let r= c.list? (c.list[i]??c.list.at(-1)) : c.reps; i++; const w=was(j)??(+x.reps||null); if(r!=null&&c.toward&&!c.list&&w!=null){ if(c.every||tw<0) r=Math.max(w,Math.min(r,w+1)); else r=w; if(!c.every&&tw<0&&r>w) tw=j; } r=floor(r,j); return r!=null? {...x,reps:r} : x; }); }
   return {...e,log,ckD:c.rv.d,ckNote:`Check-in ${short(c.rv.d)}: ${c.l.call}${c.l.detail?`, ${c.l.detail}`:""}. ${c.l.why||""} Your sets are pre-filled to match.`.replace(/\s+/g," ")};
 }
 function newSession(dayId, onDate, opts){
@@ -3179,8 +3181,10 @@ function newSession(dayId, onDate, opts){
     if(ramp){ // start where you finished: drop the lightest working set, repeat the top one, pad from the bottom
       const work=splitSets(last.sets,false).work.map(x=>+x.kg||0).sort((a,b)=>a-b); const topLow=last.sets.filter(x=>(+x.kg||0)===top).every(x=>+x.reps<e.lo);
       // top set fell short of the range: keep the climb but repeat the top weight; otherwise shift the climb up one step
-      let pat= topLow? [...work] : [...work.slice(1),top]; if(topLow) while(pat.length<e.sets) pat.push(top); else while(pat.length<e.sets) pat.unshift(pat[0]); pat=pat.slice(-e.sets);
-      const nt=sg.kg===""?top:+sg.kg; pat= nt>top? pat.map(k=>k>=top?nt:top) : nt<top? pat.map(k=>snapKg(e.name,hist,k*nt/top)) : pat;
+      // heaviest set first and lighter ones after (it was too heavy, so he dropped down): start at the weight he could hold
+      const wk0=splitSets(last.sets,false).work, desc=topLow&&wk0.length>1&&(+wk0[0].kg||0)===top&&wk0.slice(1).every(x=>(+x.kg||0)<top);
+      let pat= desc? wk0.slice(1).map(()=>Math.max(...wk0.slice(1).map(x=>+x.kg||0))) : topLow? [...work] : [...work.slice(1),top]; if(topLow) while(pat.length<e.sets) pat.push(desc?pat[0]:top); else while(pat.length<e.sets) pat.unshift(pat[0]); pat=pat.slice(-e.sets);
+      const nt=sg.kg===""?top:+sg.kg; if(sg.plateau==="reps") pat=pat.map(()=>nt); else pat= nt>top? pat.map(k=>k>=top?nt:top) : nt<top? pat.map(k=>snapKg(e.name,hist,k*nt/top)) : pat;
       const repsAt=k=>{ const m=last.sets.find(x=>(+x.kg||0)===k); return m? Math.max(e.lo,+m.reps) : e.lo; };
       const tp=Math.max(...pat); const fi=(()=>{ const a=pat.findIndex(k=>k>=tp&&repsAt(k)<e.hi); return a>=0? a : pat.findIndex(k=>k>=tp); })(); const bump=sg.reps==null&&/beat at least one/i.test(sg.note)? 1 : 0;
       return {...e, log:pat.map((k,j)=>({kg:Math.max(0,Math.round(k*10)/10), reps: k>=tp&&sg.reps!=null? sg.reps : Math.min(e.hi,repsAt(k)+(j===fi?bump:0)), done:false}))}; }
@@ -3218,7 +3222,9 @@ function newSession(dayId, onDate, opts){
     if(tnT){ for(let i=ex.length-1;i>=0;i--){ const e=ex[i]; if(!e.warm&&legs(e)&&(e.rest||0)<60){ gone.unshift(e.name); ex.splice(i,1); } }
       const lm=ex.filter(e=>!e.warm&&legs(e)&&(e.rest||0)>=60); for(const e of lm.slice(2)){ gone.unshift(e.name); ex.splice(ex.indexOf(e),1); } }
     if(gone.length||cut.length) tennisNote=`Tennis ${tnT?"tonight":"tomorrow"}: ${[gone.length?`left out ${gone.join(", ")}`:"",cut.length?`${cut.join(", ")} cut to 2 sets`:""].filter(Boolean).join("; ")}.${gone.some(g=>/pushdown|tricep|skull|\bdips?\b|kickback/i.test(g))?" Make up triceps on a non-tennis day.":""}`; } }
-  if(!past) for(const e of ex){ if(e.warm||e.dl||!(e.drop||e.fail)||!e.log.length) continue; const L=e.log.length-1; e.log[L]={...e.log[L],fail:true}; if(e.drop&&!e.bw&&!e.assist) e.dropPlan=true; }
+  if(!past) for(const e of ex){ if(e.warm||e.dl||!(e.drop||e.fail)||!e.log.length) continue; const L=e.log.length-1;
+    const lf=(exHistory(e.name,id).filter(x=>x.date<d&&x.sets.length).at(-1)||{sets:[]}).sets.filter(x=>x.fail&&(+x.kg||0)===(+e.log[L].kg||0)).at(-1);
+    e.log[L]={...e.log[L],fail:true,...(lf&&+lf.reps>(+e.log[L].reps||0)?{reps:+lf.reps}:{})}; if(e.drop&&!e.bw&&!e.assist) e.dropPlan=true; }
   for(const e of ex){ if(e.warm) continue; const hasH=exHistory(e.name,id).some(x=>x.date<d&&x.sets.length);
     e.aim=e.log.map(x=>[x.kg,x.reps]); e.aimSrc= e.ckNote? "ck" : e.dl? "dl" : hasH? "rule" : "new"; }
   return {id,date:d,day:dayId,...(recov?{recov}:{}),...(tennisNote?{tennisNote}:{}),...(deloadNote?{deloadNote}:{}),name:(opts&&opts.name)||(p?(p.hotel?p.name.replace("Hotel ·",placeLbl(d)+" ·"):p.name):dayId),start,status:"active",past,ex};
