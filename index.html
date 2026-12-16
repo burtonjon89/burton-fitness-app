@@ -55,7 +55,7 @@
 #p87Login input{font:16px var(--f-body);padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
 #p87Login button{font:700 16px var(--f-body);padding:13px;border-radius:999px;border:0;background:var(--accent);color:var(--accent-ink)}
 #bfUpd{position:fixed;z-index:30;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));border:0;border-radius:999px;padding:10px 16px;font:700 14px var(--f-body);background:var(--accent);color:var(--accent-ink);box-shadow:0 8px 24px rgba(0,0,0,.3)}</style>
-<script>window.P87_CONFIG={"url":"https://mjkezdkerunupkzxwycq.supabase.co","anonKey":"sb_publishable_VmHC9OX33YEa8C7IwQ4tMA_FmBuMee3","version":"v143"};</script>
+<script>window.P87_CONFIG={"url":"https://mjkezdkerunupkzxwycq.supabase.co","anonKey":"sb_publishable_VmHC9OX33YEa8C7IwQ4tMA_FmBuMee3","version":"v144"};</script>
 <script src="p87-supabase.js"></script>
 </head><body>
 <title>Burton Fitness</title>
@@ -1055,7 +1055,7 @@ const dirtyDays = new Set(); let weekDirty = null; // local edits this session w
 let reviews = [];
 let week = {start:weekStart(date),done:{},extras:[]};
 const busyTick=new Set();
-const BUILD="v143"; if(window.P87_CONFIG) window.P87_CONFIG.version=BUILD; // the update bar compares version.json with this, so BUILD is the one place to bump
+const BUILD="v144"; if(window.P87_CONFIG) window.P87_CONFIG.version=BUILD; // the update bar compares version.json with this, so BUILD is the one place to bump
 let tapLog=[]; const logTap=(m)=>{ tapLog.push(`${new Date().toISOString().slice(11,23)} ${BUILD} ${m}`); tapLog=tapLog.slice(-25); };
 let tab="today", cat="Shakes & pouches", addMeal=mealNow(), estMeal=mealNow(), extraType="Core";
 
@@ -2907,7 +2907,7 @@ const exKey = n => String(n).toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 const e1rm = (kg,reps) => kg>0&&reps>0? kg*(1+Math.min(reps,12)/30) : 0;
 function exHistory(name, beforeId){
   const k=exKey(name); const out=[];
-  for(const s of Object.values(lifts)){ if(s.id===beforeId || s.status!=="done") continue; const ex=(s.ex||[]).find(e=>exKey(e.name)===k); if(ex){ const done=(ex.log||[]).filter(x=>x.done&&x.reps>0&&!x.w&&!x.drop); if(done.length||ex.note) out.push({date:s.date,sets:done.length?done:[],note:ex.note||"",feel:ex.feel||null,rir:ex.rir??null,rz:(s.ready&&s.ready.zone)||null,cal:ex.cal||null,fb:s.fb||null,planned:ex.sets||null,swappedFrom:ex.swappedFrom||null}); } }
+  const inPlan=planKeys().has(k); for(const s of Object.values(lifts)){ if(s.id===beforeId || s.status!=="done" || (s.topup&&inPlan)) continue; const ex=(s.ex||[]).find(e=>exKey(e.name)===k); if(ex){ const done=(ex.log||[]).filter(x=>x.done&&x.reps>0&&!x.w&&!x.drop); if(done.length||ex.note) out.push({date:s.date,sets:done.length?done:[],note:ex.note||"",feel:ex.feel||null,rir:ex.rir??null,rz:(s.ready&&s.ready.zone)||null,cal:ex.cal||null,fb:s.fb||null,planned:ex.sets||null,swappedFrom:ex.swappedFrom||null}); } }
   return out.filter(x=>x.sets.length||x.note).sort((a,b)=>a.date<b.date?-1:1);
 }
 function isAssist(name){ const k=exKey(name); if(/assist/i.test(name)) return true; for(const t of Object.values(program)) for(const e of parseProgram(t)) if(exKey(e.name)===k) return !!e.assist; return false; }
@@ -3388,6 +3388,7 @@ function renderLift(){ try{ syncVol(); }catch{}
           h("span",{text:p.hotel? p.name.replace("Hotel ·",placeLbl(ld)+" ·") : p.name}),h("span",{class:"num",style:"opacity:.8",text:doneWk?"done this week":`${p.hotel&&gymV? parseProgram(program[p.id+"g"]).length : n} exercises`})),
           h("button",{type:"button",class:"btn alt sm","aria-expanded":String(open),"aria-label":`${open?"Hide":"View"} ${p.name} exercises`,style:"flex:0 0 auto",text:open?"Hide":"View",on:{click:()=>{ previewDay=open?null:p.id; renderLift(); }}})),
           open? dayPreview(p, p.hotel&&gymV? p.id+"g" : p.id, ld) : null); })),
+      topupRow(ld),
       comboCard(ld,away),
       (()=>{ const d=h("details",{class:"formd"},h("summary",{text:"More: log a past session, soreness, effort, training block"}),h("div",{class:"stack",style:"gap:10px;margin-top:8px"},
         (()=>{ const di=h("input",{type:"date",id:"liftDate",value:liftDateSel||iso(new Date()),max:iso(new Date()),style:"width:auto;padding:5px 8px"}); di.addEventListener("change",()=>{ liftDateSel=di.value||null; renderLift(); }); return h("div",{class:"filelab",style:"gap:8px;flex-wrap:wrap"},h("span",{text:"Workout date"}),di,h("span",{class:"note",text:"change it to log a past session"})); })(),
@@ -3491,6 +3492,7 @@ function renderLift(){ try{ syncVol(); }catch{}
         h("button",{type:"button",id:"pauseBtn",class:"btn alt","aria-label":"Pause workout",title:"Pause workout",style:"padding-left:14px;padding-right:14px",text:"❚❚ Pause",on:{click:()=>pauseLift(s)}}),
         h("button",{type:"button",class:"btn alt",text:"Discard",on:{click:()=>{ confirmRow.hidden=false; }}})),
       confirmRow, h("div",{id:"finishAsk",class:"nudge warn stack",style:"gap:6px;font-size:13px",hidden:""})),
+    s.editing? null : topupBanner(s),
     s.editing? null : makeupCard(s),
     ...cards,
     s.editing? null : extrasCard(s,"active"),
@@ -5096,7 +5098,7 @@ function reschedCard(){
 function weekAhead(){
   const cw=weekStart(iso(new Date())); const r=weekPlan(stripNext? dayOff(cw,7) : cw) || (stripNext? null : weekPlan()); if(!r) return null; const {today,ws}=r;
   const SH={d1:"Upper",d2:"Lower",d3:"Full",d4:"Bonus"}; const P= r.picks? new Set(r.picks) : null; const wdone= r.future? fwdDone(r.ws) : week.done;
-  const lab=s=> s.covers? s.covers.map(c=>(isNext(c)?"↑":"")+(SH[baseId(c)]||c)).join("+") : SH[s.day] || (s.day==="recovery"?"Mobility":s.day==="finisher"?(/^Extras/.test(s.name||"")?"Extras":"Core"):s.day==="quick"?"Quick":/^h\d/.test(s.day)?(/^Home/.test(s.name||"")?"Home":"Hotel"):"Gym");
+  const lab=s=> s.covers? s.covers.map(c=>(isNext(c)?"↑":"")+(SH[baseId(c)]||c)).join("+") : SH[s.day] || (s.day==="recovery"?"Mobility":s.day==="finisher"?(/^Extras/.test(s.name||"")?"Extras":"Core"):s.day==="quick"?(s.topup?"Top-up":"Quick"):/^h\d/.test(s.day)?(/^Home/.test(s.name||"")?"Home":"Hotel"):"Gym");
   const cells=Array.from({length:7},(_,i)=>{ const k=dayOff(ws,i); const done=Object.values(lifts).filter(s=>s.date===k&&s.status==="done"); const lines=[];
     for(const s of done) lines.push({t:"✓ "+lab(s),c:"done"});
     for(const id of Object.keys(wdone)) if(wdone[id]===k && !done.some(s=>s.day===id||(s.covers||[]).includes(id))) lines.push({t:"✓ "+(SH[id]||(atHome(k)?"Home":"Hotel")),c:"done"});
@@ -5457,6 +5459,172 @@ async function startQuick(){
   const r=dft.recovery? null : effReadiness(d); if(r) ns.ready={zone:r.zone,why:r.why.length?r.why:r.plus,cut:0}; ns.pre=nigglesFor(histDay(d)).map(x=>({...x}));
   lifts[ns.id]=ns; liftActive=ns.id; liftDateSel=null; qs.draft=null; qs.open=false; saveLift(); renderLift(); try{ window.scrollTo(0,0); }catch{}
 }
+/* ---------- v144: Top-up session. An extra gym day (usually a 5th) built from what the week still needs ----------
+   Order: exercises left out earlier this week (only if that muscle is still under target), then muscles under target,
+   then priority muscles with room below their maximum. Nothing is added to a muscle that's already at its maximum.
+   Held back: a muscle marked sore, or worked hard in the last 48 h; triceps on a tennis day or the day before; calves on a
+   tennis day; on a tennis day legs get one compound at most, 2 sets, nothing to failure. Moderate effort, no drop sets.
+   Prefers exercises that aren't in Days 1-4; where one is (e.g. Leg Press), its top-up sets count toward the week but the
+   Day 1-4 progression ignores them (exHistory), so a lighter set here never lowers that day's target.
+   Time he picks beyond what's needed goes to the coach's spare-time pick (more sets / walk / core / intervals), never padding. */
+const TU_LIB=[...QLIB.filter(x=>x[2]==="gym"||["Incline DB Press","DB Bench Press","Single Arm DB Row","Lateral Raises","DB Shoulder Press","DB Rear Delt Flies","Incline DB Curls","Hammer Curls","DB Overhead Triceps Extension"].includes(x[0])),
+  ["Straight Arm Pulldown","Back","gym",2,"12-15",""],["Leg Press Calf Raises","Calves","gym",3,"12-15",""]];
+const TU_MOB=["World's Greatest Stretch | 1 | 5 | each bw warm","90/90 Hip Switches | 1 | 8 | each bw warm","Open-Book Rotations | 1 | 8 | each bw warm","Band Pull-Aparts | 2 | 15 | warm","Wall Slides | 2 | 10 | bw warm"]; /* ~8 min, hips and shoulders for tennis */
+var tu={open:false,min:null,spare:null};
+var _pk={src:null,set:new Set()};
+function planKeys(){ const src=["d1","d2","d3","d4"].map(k=>program[k]||"").join("\n"); if(_pk.src!==src){ _pk={src,set:new Set(parseProgram(src).map(e=>exKey(e.name)))}; } return _pk.set; }
+const isTopup = s => !!(s&&s.topup);
+function tuEligible(d){ const wd=(week&&week.done)||{}; if(isTravel(d)||maintDeload(d)) return false; return ["d1","d2","d3"].every(k=>wd[k]); }
+const MUS_LC = m => ({"Hamstrings & glutes":"hamstrings"}[m]||m).toLowerCase();
+function tuBuild(d, minPick, spareK){
+  const ws=weekStart(d), c=weekSets(ws), tnT=tennisDay(d), tnN=tennisDay(dayOff(d,1)), plan=planKeys(), r=effReadiness(d), red=r&&r.zone==="red";
+  const T2=Object.fromEntries(MUSCLES_BASE.map(([m,lo,hi])=>[m,{lo,hi}]));
+  let MR={}, MRJ={}; try{ for(const x of muscleReadiness()){ MR[x.m]=x.st; MRJ[x.m]=x.joint; } }catch{}
+  const jointBad=(name,m)=>(MRJ[m]||[]).some(j=>{ const R=JOINT_RULES[j]||JOINT_RULES[j[0].toUpperCase()+j.slice(1)]; return R&&R.hit.test(name); });
+  const h48={}, now=Date.now();
+  for(const s of Object.values(lifts)){ if(s.status!=="done") continue; const t=s.end||s.start||0; if(now-t>48*36e5||t>now) continue;
+    for(const e of s.ex||[]){ if(e.warm) continue; const n=splitSets(e.log||[],isAssist(e.name)).work.length; for(const [m,f] of muscleOf(e.name)) h48[m]=(h48[m]||0)+n*f; } }
+  const held=new Map();
+  for(const [m] of MUSCLES_BASE){
+    if(MR[m]==="sore") held.set(m,"marked sore");
+    else if((tnT||tnN)&&m==="Triceps") held.set(m,`tennis ${tnT?"tonight":"tomorrow"}`);
+    else if(tnT&&m==="Calves") held.set(m,"tennis tonight");
+    else if((h48[m]||0)>=4) held.set(m,"worked hard in the last 2 days"); }
+  const legs=m=>m==="Quads"||m==="Hamstrings & glutes", legCap=tnT? 1 : 9; let legN=0;
+  const used=new Set(), out=[], mkUsed=[], mkNot=[], mkHeld=[], add={};
+  const primOf=n=>(muscleOf(n)[0]||[])[0];
+  const fits=x=>!used.has(exKey(x[0]))&&!jointBad(x[0],x[1])&&(!(tnT&&legs(x[1]))||x[5].includes("60"));
+  const doneWk=new Set(Object.values(lifts).filter(s=>s.status==="done"&&s.date>=ws&&s.date<=d).flatMap(s=>(s.ex||[]).filter(e=>(e.log||[]).some(y=>y.done)).map(e=>exKey(e.name))));
+  const score=x=>(plan.has(exKey(x[0]))?0:3)+(doneWk.has(exKey(x[0]))?0:0.5)+(exHistory(x[0]).some(y=>y.sets.length)?1.5:0)+(x[5].includes("60")?2:0)+(x[2]==="gym"?1:0);
+  const push=(name,m,sets,reps,fl,kind,why)=>{ used.add(exKey(name)); add[m]=(add[m]||0)+sets; if(legs(m)) legN++; out.push({name,m,sets,reps,fl:fl||"",kind,why}); };
+  /* 1. make-ups */
+  let mk=[]; try{ mk=makeupList({date:d,day:"d4",ex:[],id:"topup"}); }catch{}
+  for(const it of mk){ const m=primOf(it.name); const def=makeupDef(it.name,it.day); if(!m) continue;
+    if(c[m]>=T2[m].lo){ mkNot.push({...it,m}); continue; }
+    if(held.has(m)){ mkHeld.push({...it,m,why:held.get(m)}); continue; }
+    if(legs(m)&&(legN>=legCap||(tnT&&!(def.rest>=60)))){ mkHeld.push({...it,m,why:"tennis tonight"}); continue; }
+    const sets=Math.min(def.sets||3,tnT&&legs(m)?2:3);
+    push(def.name,m,sets,def.lo===def.hi?`${def.lo}`:`${def.lo}-${def.hi}`,[def.each?"each":"",def.bw?"bw":"",def.assist?"assist":"",def.rest>=60?String(def.rest):""].filter(Boolean).join(" "),"mk",`left out ${dayName(it.d)}`); mkUsed.push(it); }
+  /* 2 + 3. under target, then priority muscles with room */
+  const want=[];
+  for(const [m,lo,hi] of MUSCLES_BASE){ if(held.has(m)) continue; const v=c[m]+(add[m]||0);
+    if(v<lo+1) want.push({m,n:Math.max(2,Math.min(3,Math.ceil((lo+hi)/2-v))),kind:"under",pri:0+(PRIORITY.includes(m)?-0.1:0)});
+    else if(PRIORITY.includes(m)&&m!=="Core"&&hi-v>=2) want.push({m,n:Math.min(5,Math.floor(hi-v)),kind:"prio",pri:1}); }
+  want.sort((a,b)=>a.pri-b.pri);
+  for(const w of want){ let left=w.n;
+    if(legs(w.m)){ if(legN>=legCap) continue; if(tnT) left=Math.min(left,2); }
+    while(left>=2||(left>=1&&!out.some(o=>o.m===w.m))){ const opts=TU_LIB.filter(x=>x[1]===w.m&&fits(x)).sort((a,b)=>score(b)-score(a)); if(!opts.length) break;
+      const x=opts[0], sets=Math.min(3,Math.max(2,left)); const v0=c[w.m]+(add[w.m]||0);
+      push(x[0],w.m,sets,x[4],x[5]==="each"||x[5]==="bw"?x[5]:x[5].includes("60")?"60":"",w.kind,`${w.m} ${+v0.toFixed(1)} → ${+(v0+sets).toFixed(1)}`); left-=sets;
+      if(legs(w.m)&&legN>=legCap) break; } }
+  /* order: compounds first, then the rest; accessories pair up as supersets */
+  const isC=o=>/60|90/.test(o.fl)||(TU_LIB.find(x=>x[0]===o.name)||[,,,,,""])[5].includes("60");
+  const ordered=[...out.filter(isC),...out.filter(o=>!isC(o))];
+  const toTxt=list=>list.map(o=>`${o.name} | ${red?2:o.sets} | ${o.reps}${o.fl?` | ${o.fl.replace(/\b60\b/,isC(o)&&legs(o.m)?"90":"60")}`:""}`).join("\n");
+  const asLog=e=>({...e,log:Array.from({length:e.sets},()=>({}))});
+  const mkEx=list=>{ const exs=parseProgram(toTxt(list)); let prev=null; for(let i=0;i<exs.length;i++){ const e=exs[i]; if((e.rest||0)<60&&prev&&(prev.rest||0)<60&&!prev.ss){ e.ss=true; prev=null; continue; } prev=e; } if(exs[0]) exs[0].ss=false; return exs; };
+  let exs=mkEx(ordered); const needMin=Math.round(estMin(exs.map(asLog))+2);
+  let trimmed=[];
+  if(minPick&&needMin>minPick){ /* trim the "room to grow" sets first, then the rest from the end */
+    let g=30; while(g--&&Math.round(estMin(exs.map(asLog))+2)>minPick&&ordered.length){
+      const i=ordered.map(o=>o.kind).lastIndexOf("prio"), j=i>=0? i : ordered.length-1, o=ordered[j];
+      if(o.sets>2){ o.sets--; } else { trimmed.push(o.name); ordered.splice(j,1); } exs=mkEx(ordered); } }
+  const est=Math.round(estMin(exs.map(asLog))+2);
+  /* spare time: the coach's pick */
+  const spareMin=minPick? Math.max(0,minPick-est) : 0;
+  const sp=tuSpareOpts(d,c,add,held,used,{tnT,tnN,red,h48,T2,fits,score});
+  const pick=spareMin>=5? (sp.opts.find(o=>o.k===spareK)||sp.opts.find(o=>o.k===sp.rec)) : null;
+  let mob=false, extra=[];
+  if(pick){ let m=spareMin;
+    if(tnT&&m>=8){ mob=true; m-=8; }
+    if(pick.k==="more"){ for(const x of sp.more){ if(m<4) break; const o={name:x.x[0],m:x.m,sets:Math.min(3,x.room),reps:x.x[4],fl:x.x[5]==="each"||x.x[5]==="bw"?x.x[5]:"",kind:"more",why:`${x.m} ${+x.v.toFixed(1)} → ${+(x.v+Math.min(3,x.room)).toFixed(1)}`};
+        const t2=mkEx([...ordered,...extra,o]); const e2=Math.round(estMin(t2.map(asLog))+2); if(e2<=est+(spareMin-(mob?8:0))){ extra.push(o); } } }
+    if(pick.k==="core"){ const x=sp.core; if(x) extra.push({name:x[0],m:"Core",sets:m>=10?3:2,reps:x[4],fl:x[5]==="each"||x[5]==="bw"?x[5]:"",kind:"core",why:`Core ${+c.Core.toFixed(1)} → ${+(c.Core+(m>=10?3:2)).toFixed(1)}`}); } }
+  if(extra.length) exs=mkEx([...ordered,...extra]);
+  if(mob) exs=[...parseProgram(TU_MOB.join("\n")),...exs];
+  const estAll=Math.round(estMin(exs.filter(e=>!e.warm).map(asLog))+2+(mob?8:0));
+  const leftAfter=spareMin-(mob?8:0)-(extra.length? Math.round(estMin(mkEx([...ordered,...extra]).map(asLog)))-Math.round(estMin(mkEx(ordered).map(asLog))) : 0);
+  const walkMin= pick&&(pick.k==="walk"||pick.k==="cardio")? Math.max(10,Math.min(20,Math.round((spareMin-(mob?8:0))/5)*5)) : pick&&leftAfter>=10&&!red? Math.min(20,Math.floor(leftAfter/5)*5) : 0;
+  return {exs,ordered,extra,est,needMin,estAll,minPick,spareMin,pick,sp,mob,walkMin,mkUsed,mkNot,mkHeld,held,trimmed,c,tnT,tnN,red,
+    name:`Top-up · ${parseIso(d).toLocaleDateString("en-AU",{weekday:"long"})}`};
+}
+function tuSpareOpts(d,c,add,held,used,x){
+  const {tnT,tnN,red,T2,fits,score}=x, out=[];
+  const more=[]; for(const [m,lo,hi] of MUSCLES_BASE){ if(held.has(m)||m==="Core"||(tnT&&(m==="Quads"||m==="Hamstrings & glutes"||m==="Calves"))) continue; const v=c[m]+(add[m]||0), room=Math.floor(hi-v); if(room<2) continue;
+    const opt=TU_LIB.filter(y=>y[1]===m&&fits(y)).sort((a,b)=>score(b)-score(a))[0]; if(opt) more.push({m,v,room,x:opt,pr:PRIORITY.includes(m)}); }
+  more.sort((a,b)=>(b.pr-a.pr)||(b.room-a.room));
+  const coreV=c.Core+(add.Core||0), coreGap=coreV<T2.Core.lo&&!held.has("Core");
+  const core=coreGap? TU_LIB.filter(y=>y[1]==="Core"&&fits(y)).sort((a,b)=>score(b)-score(a))[0] : null;
+  const steps=+((histDay(d)||{}).steps||0);
+  if(more.length&&!red) out.push({k:"more",lbl:"More sets",why:`Room left this week: ${more.slice(0,3).map(y=>`${MUS_LC(y.m)} ${+y.v.toFixed(1)} of ${T2[y.m].hi}`).join(", ")}.`});
+  out.push({k:"walk",lbl:tnT||red?"Easy walk or bike":"Incline walk",why:tnT? "Easy pace, so your legs are fresh for tennis. It adds to the cut without costing recovery." : `Steps${steps?` today: ${steps.toLocaleString()}`:""}. A walk adds to the cut without costing recovery.`});
+  if(coreGap&&core) out.push({k:"core",lbl:"Core",why:`Core is at ${+coreV.toFixed(1)} of ${T2.Core.lo} sets this week.`});
+  if(!tnT&&!tnN&&!red) out.push({k:"cardio",lbl:"Bike intervals",why:"30 s hard, 90 s easy. Fine today: no tennis tonight or tomorrow."});
+  const rec= red||tnT? "walk" : more.length? "more" : coreGap&&core? "core" : "walk";
+  const recWhy= red? "You're in the red today, so nothing harder than a walk." : tnT? "Tennis tonight, so no more lifting: keep the rest easy." : rec==="more"? `There's still room for ${MUS_LC(more[0].m)} below the weekly maximum, so extra sets there are worth it.` : rec==="core"? "Core is the one muscle under target." : "Every muscle is near its maximum, so more sets would be junk. A walk helps the cut more.";
+  return {opts:out,rec,recWhy,more,core};
+}
+function tuStart(b){
+  const d=iso(new Date()); date=d;
+  const ns=newSession("quick",d,{exs:b.exs,name:b.name,id:`${d}-t${uid().slice(0,4)}`});
+  ns.topup={tn:b.tnT?"tonight":b.tnN?"tomorrow":null,need:(()=>{ const a={}; for(const o of [...b.ordered,...b.extra]) a[o.m]=(a[o.m]||0)+o.sets; return Object.entries(a).map(([m,n])=>`${m} ${+b.c[m].toFixed(1)} → ${+(b.c[m]+n).toFixed(1)}`); })(),pick:b.pick?b.pick.k:null};
+  if(b.walkMin){ ns.after="walk"; ns.walkMin=b.walkMin; if(b.pick.k==="cardio") ns.walkKind="Bike intervals"; else if(b.tnT||b.pick.k==="walk"&&b.red) ns.walkKind="Easy walk or bike"; }
+  for(const e of ns.ex) if(!e.warm){ delete e.drop; delete e.dropPlan; delete e.fail; }
+  const r=effReadiness(d); if(r) ns.ready={zone:r.zone,why:r.why.length?r.why:r.plus,cut:0}; ns.pre=nigglesFor(histDay(d)).map(x=>({...x}));
+  lifts[ns.id]=ns; liftActive=ns.id; liftDateSel=null; tu.open=false; saveLift(); renderLift(); try{ window.scrollTo(0,0); }catch{}
+}
+function topupRow(ld){
+  const d=iso(new Date()); if(ld!==d||!tuEligible(d)) return null;
+  const doneToday=Object.values(lifts).some(s=>s.date===d&&s.status==="done"&&/^d\d$|^combo$/.test(s.day||""));
+  if(Object.values(lifts).some(s=>s.date===d&&isTopup(s))) return null;
+  let b=null; try{ b=tuBuild(d,tu.min,tu.spare); }catch(e){ diag("topup",String(e&&e.message||e)); return null; }
+  const wd=(week&&week.done)||{}, all4=!!wd.d4, open=tu.open;
+  const nEx=b.ordered.length;
+  const btn=h("div",{style:"display:flex;gap:6px"},
+    h("button",{type:"button",class:"btn "+(all4&&!doneToday&&nEx?"":"alt"),style:"text-align:left;display:flex;justify-content:space-between;gap:8px",on:{click:()=>{ tu.open=!open; renderLift(); }}},
+      h("span",{text:"Top-up session"}),h("span",{class:"num",style:"opacity:.8",text:nEx?`${nEx} exercise${nEx===1?"":"s"} · ~${b.est} min`:"week's covered"})),
+    h("button",{type:"button",class:"btn alt sm",style:"flex:0 0 auto","aria-expanded":String(open),text:open?"Hide":"View",on:{click:()=>{ tu.open=!open; renderLift(); }}}));
+  if(!open) return h("div",{class:"stack",id:"tuRow",style:"gap:6px"},btn);
+  const sec=t=>h("span",{class:"note",style:"font-weight:700;color:var(--ink)",text:t});
+  const lc=m=>MUS_LC(m), tgt=m=>{ const x=MUSCLES_BASE.find(y=>y[0]===m); return `${x[1]}–${x[2]}`; };
+  const nm=n=>String(n).replace(/\s*\((seconds|metres)\)/,"");
+  const mkTxt=[ b.mkUsed.length? `Added first: ${b.mkUsed.map(it=>`${nm(it.name)} (${dayName(it.d)})`).join(", ")}.` : "",
+    b.mkNot.length? `Not needed: ${b.mkNot.map(it=>`${nm(it.name)} (${dayName(it.d)})`).join(", ")}, because ${[...new Set(b.mkNot.map(it=>`${lc(it.m)} is at ${+b.c[it.m].toFixed(1)} sets (target ${tgt(it.m)})`))].join(" and ")}.` : "",
+    b.mkHeld.length? `Not today: ${b.mkHeld.map(it=>`${nm(it.name)} (${it.why})`).join(", ")}.` : "" ].filter(Boolean).join(" ") || "Nothing was left out earlier this week.";
+  const rows=b.ordered.map(o=>{ const e=b.exs.find(x=>x.name===o.name)||{}; const pf=(()=>{ try{ const t=newSession("quick",d,{exs:[e],id:"tu-prev"}); eqCtx=null; const a=t.ex[0]; return a&&a.log.length? aimTxt(a.log.map(x=>[x.kg,x.reps]),a) : ""; }catch{ eqCtx=null; return ""; } })();
+    const hist=exHistory(o.name).some(y=>y.sets.length);
+    return h("div",{class:"row",style:"padding:8px 12px;align-items:flex-start"},h("div",{class:"nm"},h("div",{style:"font-size:14px;font-weight:600"},e.ss?h("span",{class:"tag",text:"+",style:"margin-right:6px"}):null,exLink(o.name)),
+        h("small",{style:"display:block",text:`${o.sets} × ${o.reps.replace("-","–")}${o.fl.includes("each")?" each side":""}`}),
+        h("small",{style:"display:block;color:var(--protein)",text:(hist&&pf? pf : "New to you: pick a weight you can do for the top of the range with 2 reps left")+(b.tnT&&(o.m==="Quads"||o.m==="Hamstrings & glutes")?". Stop 3 reps short: tennis tonight":"")})),
+      h("span",{class:"tag "+(o.kind==="mk"?"warn":"good"),style:"white-space:nowrap",text:o.kind==="mk"?o.why:o.why})); });
+  const heldTxt=(()=>{ const hs=[...b.held].filter(([m])=>b.c[m]<MUSCLES_BASE.find(y=>y[0]===m)[2]).map(([m,why])=>`${m} ${+b.c[m].toFixed(1)}/${tgt(m)}: ${why}`);
+    const over=MUSCLES_BASE.filter(([m,lo,hi])=>b.c[m]>=hi&&!b.ordered.some(o=>o.m===m)).map(([m])=>`${lc(m)} ${+b.c[m].toFixed(1)}`);
+    return [hs.length?hs.join(". ")+".":"", over.length?`Already at or over the maximum: ${over.join(", ")}.`:""].filter(Boolean).join(" "); })();
+  const mins=[[null,`What's needed · ${b.needMin} min`],[30,"30 min"],[45,"45 min"],[60,"60 min"]].filter(([m])=>m==null||m>b.needMin-10);
+  const spare=b.pick? h("div",{class:"nudge info stack",style:"gap:6px;font-size:13px"},
+      h("strong",{text:`${b.spareMin} min spare: coach's pick is ${b.sp.opts.find(o=>o.k===b.sp.rec).lbl.toLowerCase()}`}),
+      h("span",{text:b.sp.recWhy+(b.mob?" The first 8 minutes go on a hip and shoulder warm-up for tennis.":"")}),
+      h("div",{class:"chips"},...b.sp.opts.map(o=>h("button",{type:"button",class:"chip","aria-pressed":String(b.pick.k===o.k),text:o.lbl+(o.k===b.sp.rec?" ★":""),on:{click:()=>{ tu.spare=o.k; renderLift(); }}}))),
+      h("span",{class:"note",text:b.pick.why+(b.walkMin&&!b.extra.length?` About ${b.walkMin} min after the weights; log it on the finish screen.`:"")+(b.extra.length?` Adds ${b.extra.map(o=>`${o.name} ${o.sets} sets`).join(", ")}${b.walkMin?`, then a ${b.walkMin}-min ${b.tnT?"easy walk":"incline walk"} to use the rest`:""}.`:"")})) : null;
+  return h("div",{class:"stack",id:"tuRow",style:"gap:6px"},btn,
+    h("div",{class:"card stack",style:"gap:10px;margin:0;border:2px solid var(--protein)"},
+      h("strong",{text:`${b.name} ${short(d)}`}),
+      h("p",{class:"note",style:"margin:0",text:`${all4?"Days 1–4 are done.":"Day 4 is still open: do that first if you can. This is for an extra day."} This fills only what the week still needs, at moderate effort (stop 2 reps short).${b.tnT?" Tennis tonight, so legs stay light and there's no triceps.":b.tnN?" Tennis tomorrow, so no triceps.":""}`}),
+      h("div",{class:"stack",style:"gap:4px"},sec("1 · Left out earlier this week"),h("span",{class:"note",text:mkTxt})),
+      h("div",{class:"stack",style:"gap:4px"},sec("2 · Under target this week"), rows.length? h("div",{class:"list"},...rows) : h("span",{class:"note",text:"Nothing: every muscle is at target or held back today. Take the rest, or pick a walk below."})),
+      heldTxt? h("div",{class:"stack",style:"gap:4px"},sec("3 · Held back"),h("span",{class:"note",text:heldTxt})) : null,
+      b.trimmed.length? h("span",{class:"note",text:`Left out to fit ${b.minPick} min: ${b.trimmed.join(", ")}.`}) : null,
+      h("div",{class:"stack",style:"gap:4px"},h("span",{class:"note",text:"Time"}),h("div",{class:"chips"},...mins.map(([m,l])=>h("button",{type:"button",class:"chip","aria-pressed":String(tu.min===m),text:l,on:{click:()=>{ tu.min=m; tu.spare=null; renderLift(); }}})))),
+      spare,
+      rows.length||b.pick? h("div",{style:"display:flex;gap:6px;flex-wrap:wrap"},h("button",{type:"button",class:"btn sm",text:"Start top-up",on:{click:()=>tuStart(b)}})) : null,
+      h("p",{class:"note",style:"margin:0",text:"Top-up sets count toward this week's targets. Days 1–4 ignore them when they set your next weights."})));
+}
+function topupBanner(s){
+  if(!isTopup(s)||s.past) return null; const t=s.topup;
+  return h("div",{class:"nudge info stack",style:"gap:4px;font-size:13px"},h("strong",{text:"Top-up: what this week still needs"}),
+    h("span",{text:`${(t.need||[]).length?t.need.join("; ")+" sets. ":""}Moderate effort: stop 2 reps short${t.tn==="tonight"?" (3 on legs, tennis tonight)":""}. No drop sets today.`}),
+    h("span",{class:"note",text:"These sets count toward this week's targets. Days 1–4 ignore them when they set your next weights."}));
+}
 /* ---------- add extras: a few minutes more for one muscle group, on top of the session he's doing or has just finished ---------- */
 let xs={open:null,min:15,focus:"auto",draft:null}; // open: id of the session the picker is open for
 const XFOCUS=["auto","arms","shoulders","chest","back","core","lower"];
@@ -5655,7 +5823,7 @@ function timeBanner(s){
   if(t&&(t.sets||t.cut.length)){ const bits=[t.cut.length?`left out ${t.cut.join(", ")}`:null, t.sets-(t.cut.length?0:0)>0&&!t.cut.length?`${t.sets} set${t.sets===1?"":"s"} trimmed`:null, t.cut.length&&t.sets?`${t.sets} sets fewer in all`:null, t.paired?"accessories paired into supersets":null].filter(Boolean).join("; ");
     kids.push(h("div",{class:"nudge info",style:"font-size:13px"},h("span",{},h("strong",{text:t.mid?`Fitted to the ${t.avail} min you have left: `:`Fitted to ${t.avail} min (planned about ${t.planned}): `}),bits+". Main lifts come first. What's dropped shows up in this week's set gaps.")));
     if(s.full) kids.push(h("button",{type:"button",class:"btn alt sm",style:"align-self:flex-start",text:"Restore full session",on:{click:()=>restoreFull(s)}})); }
-  if(s.after==="walk") kids.push(h("div",{class:"note",style:"font-size:13px",text:"Incline walk after: log it on the finish screen."}));
+  if(s.after==="walk") kids.push(h("div",{class:"note",style:"font-size:13px",text:`${s.walkKind||"Incline walk"} after: log it on the finish screen.`}));
   const refit=m=>{ const before=Math.round(timeLeftOf(s.ex)); fitToTime(s,m,false); saveLift(); renderLift(); toast(before<=m+1?`You're on track: about ${before} min left`:`Refitted to ${m} min`); };
   const d=h("details",{class:"formd"},h("summary",{text:"Short on time?"}),h("div",{class:"stack",style:"gap:4px;margin-top:6px"},h("span",{class:"note",text:"How long do you have left? The rest of the session is refitted; sets you've done stay."}),
     h("div",{class:"chips"},...[10,15,20,30].map(m=>h("button",{type:"button",class:"chip",text:`${m} min`,on:{click:()=>refit(m)}}))),
@@ -5736,8 +5904,8 @@ function setLiftMinutes(s,m){
 function walkAfter(s){
   if(s.after!=="walk"||s.walkLogged) return null;
   const mi=h("input",{type:"number",inputmode:"numeric",value:String(s.walkMin||15),style:"width:80px;padding:6px 8px","aria-label":"Walk minutes"});
-  const row=h("div",{class:"filelab",style:"gap:8px;flex-wrap:wrap"},h("span",{text:"Incline walk after:"}),mi,h("span",{text:"min"}),
-    h("button",{type:"button",class:"btn sm",text:"Log walk",on:{click:()=>{ const m=Math.max(1,parseInt(mi.value)||15); day.ex=[...day.ex,{id:uid(),type:"Walk",min:m,kcal:m*EX.Walk.per,note:"Incline walk after weights"}]; saveDay(); s.walkLogged=true; lifts[s.id]=s; writeLift(s); row.replaceChildren(h("span",{class:"note",text:`Logged a ${m}-minute incline walk.`})); }}}));
+  const row=h("div",{class:"filelab",style:"gap:8px;flex-wrap:wrap"},h("span",{text:`${s.walkKind||"Incline walk"} after:`}),mi,h("span",{text:"min"}),
+    h("button",{type:"button",class:"btn sm",text:"Log walk",on:{click:()=>{ const m=Math.max(1,parseInt(mi.value)||15); day.ex=[...day.ex,s.walkKind==="Bike intervals"? {id:uid(),type:"Other",min:m,kcal:m*EX.Other.per*1.4,note:"Bike intervals after weights"} : {id:uid(),type:"Walk",min:m,kcal:m*EX.Walk.per,note:`${s.walkKind||"Incline walk"} after weights`}]; saveDay(); s.walkLogged=true; lifts[s.id]=s; writeLift(s); row.replaceChildren(h("span",{class:"note",text:`Logged a ${m}-minute incline walk.`})); }}}));
   return row;
 }
 // short on time in most recent sessions: worth trimming the plan itself
