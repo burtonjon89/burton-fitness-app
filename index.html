@@ -1055,7 +1055,7 @@ const dirtyDays = new Set(); let weekDirty = null; // local edits this session w
 let reviews = [];
 let week = {start:weekStart(date),done:{},extras:[]};
 const busyTick=new Set();
-const BUILD="v144"; if(window.P87_CONFIG) window.P87_CONFIG.version=BUILD; // the update bar compares version.json with this, so BUILD is the one place to bump
+const BUILD="v145"; if(window.P87_CONFIG) window.P87_CONFIG.version=BUILD; // the update bar compares version.json with this, so BUILD is the one place to bump
 let tapLog=[]; const logTap=(m)=>{ tapLog.push(`${new Date().toISOString().slice(11,23)} ${BUILD} ${m}`); tapLog=tapLog.slice(-25); };
 let tab="today", cat="Shakes & pouches", addMeal=mealNow(), estMeal=mealNow(), extraType="Core";
 
@@ -3339,10 +3339,13 @@ function makeupCard(s){
 /* "Today: 66 kg × 9, 8, 8 · from your 8 Dec check-in": the prefill, worked out when the session started, and its source */
 function aimTxt(aim,e){ const g=[]; for(const [k,r] of aim){ const kk= k===""||k==null? (e.bw?"BW":"") : String(k); const l=g.at(-1); if(l&&l.k===kk) l.r.push(r); else g.push({k:kk,r:[r]}); }
   return g.map(x=>`${x.k?(x.k==="BW"?"BW":`${x.k} kg${e.assist?" assist":""}`)+" × ":""}${x.r.join(", ")}`).join(" · "); }
+/* the sets readiness took off are out of today's aim too, so the line matches the pre-filled rows (it cut from the front of a climbing pattern) */
+const aimNow = e => !e.rcut? e.aim : e.rfront? e.aim.slice(e.rcut) : e.aim.slice(0,Math.max(0,e.aim.length-e.rcut));
 function aimLine(e){ if(e.warm||!Array.isArray(e.aim)||!e.aim.length) return null;
+  const aim=aimNow(e); if(!aim.length) return null;
   const src={ck:`from your ${e.ckD?short(e.ckD)+" ":""}check-in`,rule:"coach: last session + progression rule",dl:"maintenance week: last time's weights, lighter",new:"first time: pick a starting weight"}[e.aimSrc]||"";
-  const changed=e.log.length!==e.aim.length||e.log.some((x,i)=>!x.done&&(String(x.kg)!==String(e.aim[i][0])||String(x.reps)!==String(e.aim[i][1])));
-  return h("div",{class:"aim",style:"font-size:13px;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline"},h("strong",{text:`Today: ${aimTxt(e.aim,e)}`}),h("span",{class:"note",text:(e.mk?`make-up from ${dayName(e.mk.d)} · `:"")+src+(changed?" · you've changed it":"")})); }
+  const changed=e.log.length!==aim.length||e.log.some((x,i)=>!x.done&&(String(x.kg)!==String(aim[i][0])||String(x.reps)!==String(aim[i][1])));
+  return h("div",{class:"aim",style:"font-size:13px;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline"},h("strong",{text:`Today: ${aimTxt(aim,e)}`}),h("span",{class:"note",text:(e.mk?`make-up from ${dayName(e.mk.d)} · `:"")+src+(changed?" · you've changed it":"")})); }
 const writeLift = s => put(db&&db.doc("lifts/"+s.id), "lift-"+s.id, JSON.parse(JSON.stringify(s)));
 function saveLift(){ const s=lifts[liftActive]; if(!s) return; LS.set("liftActive",liftActive); writeLift(s); }
 
@@ -3521,7 +3524,7 @@ function warmupBtn(s,e,ei){
 /* Drop sets and failure (v139). A drop set (x.drop) is a lighter set straight after a main set, taken to failure: it counts as half a hard set
    and is left out of history, so next session's weights aren't pulled down. x.fail marks a set taken to failure; plan flags "drop"/"fail"
    mark the last set. The coach nudge offers both on the last set of an isolation lift when every set so far reached the top of the range:
-   never on compounds, bodyweight or assisted lifts, a tennis day, or a maintenance week, and at most twice a session. */
+   (at least 2 sets done first, so not straight after set 1 on a trimmed day), never on compounds, bodyweight or assisted lifts, a tennis day, or a maintenance week, and at most twice a session. */
 const isIsoEx = e => !e.warm&&!e.bw&&!e.assist&&/fly|flies|pec deck|lateral raise|curl|pushdown|tricep|kickback|leg ext/i.test(e.name)&&!/press|row|squat|deadlift|rdl|back ext|calf/i.test(e.name);
 function dropKg(name, kg){ kg=+kg||0; if(!kg) return ""; let d=snapKg(name,[],kg*0.78); if(!(d<kg)) d=Math.round(kg*0.75*2)/2; return Math.max(0,d); }
 function addDrop(s,ei){ const e=s.ex[ei]; const ref=e.log.filter(y=>!y.w&&!y.drop&&(y.done||+y.kg>0)).filter(y=>y.done).at(-1)||e.log.filter(y=>!y.w&&!y.drop).at(-1); if(!ref) return false;
@@ -3536,7 +3539,7 @@ function dropNudge(s,e,ei){
   if(e.nudge||e.dropPlan||e.dl||!isIsoEx(e)||e.log.some(y=>y.drop||y.fail)) return null;
   try{ if(tennisDay(s.date)) return null; }catch{}
   const main=e.log.filter(y=>!y.w&&!y.extra); const done=main.filter(y=>y.done), left=main.filter(y=>!y.done);
-  if(left.length!==1||!done.length||!done.every(y=>+y.reps>=e.hi)) return null;
+  if(left.length!==1||done.length<2||!done.every(y=>+y.reps>=e.hi)) return null; // one set isn't a pattern: on a 2-set day (readiness, tennis) it waits
   const used=s.ex.filter((o,i)=>i!==ei&&(o.nudge==="yes"||o.nudge==="no")).length; if(used>=2) return null;
   const lk=done.at(-1).kg; const dk=lk? dropKg(e.name,lk) : "";
   return h("div",{class:"stack",style:"gap:6px"},h("div",{class:"nudge good",style:"font-size:13px"},h("span",{text:`Coach: every set so far hit ${e.hi}+. Take this last one to failure${dk!==""?`, then drop straight to about ${dk} kg and go to failure again`:", then do a drop set"}.`})),
@@ -4991,7 +4994,10 @@ function scaleForReadiness(s,r){
   return s;
 }
 function undoReadiness(s){
-  s.ex=s.ex.map(e=>{ if(!e.rcut) return e; const l=(e.rfront? e.log[0] : e.log.at(-1))||{kg:"",reps:e.lo}; const add=Array.from({length:e.rcut},()=>({kg:l.kg,reps:l.reps,done:false})); return {...e,log: e.rfront? [...add,...e.log] : [...e.log,...add],rcut:0}; });
+  // put back the exact sets readiness took off (from the session's aim), so "Today" and the rows still match
+  s.ex=s.ex.map(e=>{ if(!e.rcut) return e; const l=(e.rfront? e.log[0] : e.log.at(-1))||{kg:"",reps:e.lo}, A=Array.isArray(e.aim)&&e.aim.length>=e.rcut? e.aim : null;
+    const gone= A? (e.rfront? A.slice(0,e.rcut) : A.slice(-e.rcut)) : null;
+    const add=Array.from({length:e.rcut},(_,j)=>gone? {kg:gone[j][0],reps:gone[j][1],done:false} : {kg:l.kg,reps:l.reps,done:false}); return {...e,log: e.rfront? [...add,...e.log] : [...e.log,...add],rcut:0}; });
   s.ready={...s.ready,cut:0,undone:true}; saveLift(); renderLift(); toast("Full session restored");
 }
 const FEEL5=["Wrecked","Flat","OK","Good","Great"];
