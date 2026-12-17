@@ -1057,7 +1057,7 @@ const dirtyDays = new Set(); let weekDirty = null; // local edits this session w
 let reviews = [];
 let week = {start:weekStart(date),done:{},extras:[]};
 const busyTick=new Set();
-const BUILD="v156"; if(window.P87_CONFIG) window.P87_CONFIG.version=BUILD; // the update bar compares version.json with this, so BUILD is the one place to bump
+const BUILD="v157"; if(window.P87_CONFIG) window.P87_CONFIG.version=BUILD; // the update bar compares version.json with this, so BUILD is the one place to bump
 let tapLog=[]; const logTap=(m)=>{ tapLog.push(`${new Date().toISOString().slice(11,23)} ${BUILD} ${m}`); tapLog=tapLog.slice(-25); };
 let tab="today", cat="Shakes & pouches", addMeal=mealNow(), estMeal=mealNow(), extraType="Core";
 
@@ -1684,25 +1684,30 @@ function renderGmCard(){ const el=$("gmCard"); if(!el) return; if(!SA){ el.repla
     today? h("div",{class:"v9call "+v[0]},h("b",{text:v[1]+". "}),v[2]) : null)); }
 let gmFillMsg="";
 const gmHistFrom = () => { const w=[...weights].map(x=>x.d).sort()[0]; const f=w&&w<"2026-02-01"? w : "2026-02-01"; return f.slice(0,8)+"01"; }; // back to your first scale weigh-in
-async function gmFill(from){ // fetch Garmin history a month at a time (the server takes up to 31 days a call)
-  if(gmBusy) return; const to=iso(new Date()); gmBusy=true; let n=0, days=0, acts=0;
+function gmResumeFrom(){ // where a fill should start: a saved stop point, else the first day since the history start with no Garmin data
+  const saved=LS.get("gmFillNext"); if(saved) return saved; const to=iso(new Date());
+  for(let d=gmHistFrom(); d<to; d=dayOff(d,1)) if(!(history[d]&&history[d].gm&&Object.keys(history[d].gm).length)) return d; return ""; }
+async function gmFill(from){ // fetch Garmin history a month at a time (the server takes up to 31 days a call), slowly: Garmin rate-limits
+  if(gmBusy) return; const to=iso(new Date()); gmBusy=true; let days=0, acts=0, stopped=null; const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   try{ for(let a=from; a<=to; a=dayOff(a,30)){ const b=dayOff(a,29)<to? dayOff(a,29) : to;
       gmFillMsg=`Filling in… ${parseIso(a).toLocaleDateString("en-AU",{month:"short"})}`; try{ renderGmSet(); }catch{}
       const r=await gmCall({action:"sync",from:a,to:b});
+      if((r.errors||[]).some(e=>/ 429$/.test(e))){ stopped=a; break; } // Garmin said slow down: nothing from this month is trustworthy
       for(const [d,g] of Object.entries(r.days||{})){ const ac=(r.activities||[]).filter(x=>x.date===d); if(!Object.keys(g).length&&!ac.length) continue;
         if(d===date){ if(gmApplyTo(day,g,ac)) saveDay(); continue; }
         const obj=history[d]? JSON.parse(JSON.stringify(history[d])) : {food:[],ex:[],steps:0,water:0}; const c=gmApplyTo(obj,g,ac);
-        if(c){ n+=c; days++; acts+=ac.length; history[d]=obj; dirtyDays.add(d); put(col.doc("day-"+d),"day-"+d,{v:JSON.stringify(obj),at:Date.now()}); } } }
-    gmState={...gmState,last:Date.now()}; LS.set("gmState",gmState);
-    toast(`Garmin: ${days} day${days===1?"":"s"} filled in since ${short(from)}${acts?`, ${acts} workout${acts===1?"":"s"}`:""}`); }
-  catch(e){ toast("Garmin: "+e.message+(days?` (${days} days were filled in before it stopped; tap again to carry on)`:"")); }
+        if(c){ days++; acts+=ac.length; history[d]=obj; dirtyDays.add(d); put(col.doc("day-"+d),"day-"+d,{v:JSON.stringify(obj),at:Date.now()}); } }
+      LS.set("gmFillNext",dayOff(b,1)<=to? dayOff(b,1) : ""); if(dayOff(a,30)<=to){ gmFillMsg="Pausing so Garmin doesn't block us…"; try{ renderGmSet(); }catch{} await sleep(45000); } }
+    if(stopped){ LS.set("gmFillNext",stopped); toast(`Garmin asked us to slow down${days?` after ${days} days`:""}. Wait an hour, then tap "Carry on from ${short(stopped)}".`); }
+    else { LS.set("gmFillNext",""); gmState={...gmState,last:Date.now()}; LS.set("gmState",gmState); toast(`Garmin: ${days} day${days===1?"":"s"} filled in since ${short(from)}${acts?`, ${acts} workout${acts===1?"":"s"}`:""}`); } }
+  catch(e){ toast("Garmin: "+e.message+(days?` (${days} days were filled in; tap Carry on later)`:"")); }
   finally{ gmBusy=false; gmFillMsg=""; try{ renderGmSet(); renderToday(); }catch{} } }
 function renderGmSet(){ const el=$("gmSet"); if(!el) return; if(!SA){ el.hidden=true; return; }
   const con=gmState&&gmState.connected; if(con) el.hidden=false;
   if(con){ el.replaceChildren(h("strong",{text:"Garmin"}),h("p",{class:"note",style:"margin:0",text:`Connected. ${gmState.last?`Last sync ${new Date(gmState.last).toLocaleString("en-AU",{weekday:"short",hour:"numeric",minute:"2-digit"})}.`:"Not synced yet."} The app checks for new data when you open it (at most every 45 minutes).${gmErr?` Last problem: ${gmErr}`:""}`}),
     h("div",{class:"row",style:"gap:8px;flex-wrap:wrap"},h("button",{type:"button",class:"btn sm",text:gmBusy?"Syncing…":"Sync now",on:{click:()=>gmSync(true)}}),
       h("button",{type:"button",class:"btn alt sm",text:"Fill in the last 4 weeks",...(gmBusy?{disabled:""}:{}),on:{click:()=>gmFill(dayOff(iso(new Date()),-27))}}),
-      h("button",{type:"button",class:"btn alt sm",text:gmFillMsg||`Fill in since ${short(gmHistFrom())}`,...(gmBusy?{disabled:""}:{}),on:{click:()=>gmFill(gmHistFrom())}}),
+      h("button",{type:"button",class:"btn alt sm",text:gmFillMsg||(gmResumeFrom()&&gmResumeFrom()>gmHistFrom()?`Carry on from ${short(gmResumeFrom())}`:`Fill in since ${short(gmHistFrom())}`),...(gmBusy?{disabled:""}:{}),on:{click:()=>gmFill(gmResumeFrom()||gmHistFrom())}}),
       h("button",{type:"button",class:"btn alt sm",text:"Disconnect",on:{click:async()=>{ try{ await gmCall({action:"disconnect"}); }catch{} gmState={connected:false}; LS.set("gmState",gmState); renderGmSet(); renderGmCard(); toast("Garmin disconnected"); }}})));
     return; }
   const inp=h("input",{type:"password",placeholder:"Paste your Garmin Personal API key",autocomplete:"off"});
