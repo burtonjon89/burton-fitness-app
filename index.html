@@ -1057,7 +1057,7 @@ const dirtyDays = new Set(); let weekDirty = null; // local edits this session w
 let reviews = [];
 let week = {start:weekStart(date),done:{},extras:[]};
 const busyTick=new Set();
-const BUILD="v155"; if(window.P87_CONFIG) window.P87_CONFIG.version=BUILD; // the update bar compares version.json with this, so BUILD is the one place to bump
+const BUILD="v156"; if(window.P87_CONFIG) window.P87_CONFIG.version=BUILD; // the update bar compares version.json with this, so BUILD is the one place to bump
 let tapLog=[]; const logTap=(m)=>{ tapLog.push(`${new Date().toISOString().slice(11,23)} ${BUILD} ${m}`); tapLog=tapLog.slice(-25); };
 let tab="today", cat="Shakes & pouches", addMeal=mealNow(), estMeal=mealNow(), extraType="Core";
 
@@ -1734,7 +1734,7 @@ function euImport(list){ // one weigh-in per day: the first one that morning. A 
     if(had&&had.src!=="eufy"){ // typed by hand: if it's the same reading, tag it with the scale's time; your number stays
       if(Math.abs(had.kg-w.kg)<=0.3&&!had.t){ const row={...had,t:w.t,src:"eufy",eid:w.id}; weights=weights.map(x=>x.d===w.d?row:x); put(db&&db.doc("weights/w-"+w.d),"w-"+w.d,{...row,at:Date.now()}); m++; }
       continue; }
-    const row={d:w.d,kg:Math.round(w.kg*100)/100,official:parseIso(w.d).getDay()===2&&!awayAt(w.d,euMin(w.t)),t:w.t,src:"eufy",eid:w.id};
+    const row={d:w.d,kg:Math.round(w.kg*100)/100,official:w.d>=T.start&&parseIso(w.d).getDay()===2&&!awayAt(w.d,euMin(w.t)),t:w.t,src:"eufy",eid:w.id};
     weights=weights.filter(x=>x.d!==w.d); weights.push(row); put(db&&db.doc("weights/w-"+w.d),"w-"+w.d,{...row,at:Date.now()}); n++; latest=row; }
   if(n||m){ LS.set("weights",weights); try{ renderWeights(); renderGoals(); renderReviews(); renderCiFlow(); renderTrend(); }catch{} }
   return {n,m,latest}; }
@@ -2375,7 +2375,7 @@ function renderWeights(){
   $("wSummary").replaceChildren(
     h("div",{},`${total>=0?"Down":"Up"} ${Math.abs(total).toFixed(1)} kg since you started on ${short(T.start)} (from ${c.base.kg.toFixed(2)} kg). `, c.rate!=null?`Pace ${paceTxt(c)} `:"", tag[1]?h("span",{class:"tag "+tag[0],text:tag[1]}):null),
     pv? h("div",{class:"note",text:pv[1]}) : null,
-    (()=>{ const l=lowW(); if(!l) return null; return h("div",{},`Lowest weigh-in since you started logging on ${short(l.first.d)}: ${l.lo.kg.toFixed(2)} kg on ${short(l.lo.d)}. `, l.isLatest? h("span",{class:"tag good",text:"New low"}) : null, l.isLatest&&l.prev? ` Beats ${l.prev.kg.toFixed(2)} kg on ${short(l.prev.d)}.` : "", l.trendLow? " Trend weight is at its lowest too." : ""); })(),
+    (()=>{ const l=lowW(); if(!l) return null; return h("div",{},`Lowest weigh-in since you started on ${short(T.start)}: ${l.lo.kg.toFixed(2)} kg on ${short(l.lo.d)}. `, l.isLatest? h("span",{class:"tag good",text:"New low"}) : null, l.isLatest&&l.prev? ` Beats ${l.prev.kg.toFixed(2)} kg on ${short(l.prev.d)}.` : "", l.trendLow? " Trend weight is at its lowest too." : "", (()=>{ const a=lowW(true); return a&&a.lo.d<T.start&&a.lo.kg<l.lo.kg? ` Scale history low: ${a.lo.kg.toFixed(2)} kg on ${short(a.lo.d)}${a.lo.d.slice(0,4)!==iso(new Date()).slice(0,4)?" "+a.lo.d.slice(0,4):""}, ${(l.lo.kg-a.lo.kg).toFixed(2)} kg to go to beat it.` : ""; })()); })(),
     c.trend!=null? h("div",{text:`Trend weight ${c.trend.toFixed(1)} kg (the dark line smooths out daily water swings; judge progress by it).`}) : null,
     T.goal?h("div",{text:`${((c.trend??c.last.kg)-T.goal).toFixed(1)} kg to your ${T.goal} kg goal (dashed line). Orange line marks your start.`}):null);
   { const a=calAdvice(), m=a&&a.m; $("maint").replaceChildren(...(m? [h("div",{},h("strong",{text:`Estimated maintenance: ~${fmt(m.est)} kcal/day`})," ",h("span",{class:"tag "+(m.conf==="good"?"good":m.conf==="fair"?"":"warn"),text:`${m.conf==="fair"?"medium":m.conf} confidence · ± about ${m.plus}`})),
@@ -2657,14 +2657,27 @@ function recompCheck(){
   return {state:"ok",first,last,dW,dWaist,dLean,lifts,up,down,v,tone,wk};
 }
 // ---------- v116: lowest weigh-in ----------
-function lowW(){ const w=[...weights].filter(x=>+x.kg>0).sort((a,b)=>a.d<b.d?-1:1); if(w.length<5) return null;
+function lowW(all){ const w=[...weights].filter(x=>+x.kg>0&&(all||x.d>=T.start)).sort((a,b)=>a.d<b.d?-1:1); if(w.length<5) return null;
   let lo=w[0]; for(const x of w) if(x.kg<lo.kg) lo=x; let prev=null; for(const x of w) if(x.d!==lo.d&&(!prev||x.kg<prev.kg)) prev=x;
   const ts=trendSeries(), tNow=ts.at(-1), tMin=Math.min(...ts.map(x=>x.tr));
   return {lo,prev,first:w[0],isLatest:lo.d===w.at(-1).d,trendLow:!!tNow&&tNow.tr<=tMin+1e-9}; }
+function histText(){ // scale (and Garmin) history from before food logging: monthly picture + the big moves
+  const pre=[...weights].filter(x=>+x.kg>0&&x.d<T.start).sort((a,b)=>a.d<b.d?-1:1); if(pre.length<8) return "";
+  const mon=new Map(); for(const x of pre){ const k=x.d.slice(0,7); const m=mon.get(k)||{s:0,n:0,st:0,sn:0}; m.s+=x.kg; m.n++; mon.set(k,m); }
+  for(const [k,d] of Object.entries(history)){ if(k>=T.start||!d||d.stepsSrc!=="Garmin"||!(+d.steps>0)) continue; const m=mon.get(k.slice(0,7)); if(m){ m.st+=+d.steps; m.sn++; } }
+  const ml=k=>parseIso(k+"-01").toLocaleDateString("en-AU",{month:"short"});
+  const rows=[...mon.entries()].map(([k,m])=>`${ml(k)} ${(m.s/m.n).toFixed(1)}kg (${m.n} weigh-ins${m.sn>=5?`, ~${fmt(Math.round(m.st/m.sn/100)*100)} steps/day`:""})`).join("; ");
+  const ts=trendSeries().filter(x=>x.d<T.start); let hi=ts[0], lo=ts[0], best=null;
+  for(const x of ts){ if(x.tr>hi.tr) hi=x; if(x.tr<lo.tr) lo=x; }
+  { let peak=ts[0]; for(const x of ts){ if(x.tr>peak.tr) peak=x; const drop=peak.tr-x.tr; if(!best||drop>best.drop) best={from:peak,to:x,drop}; } }
+  const wk=b=>Math.max(1,(parseIso(b.to.d)-parseIso(b.from.d))/6048e5);
+  const lossTxt=best&&best.drop>=1.5? ` Biggest sustained loss: trend ${best.from.tr.toFixed(1)} to ${best.to.tr.toFixed(1)} kg, ${best.from.d} to ${best.to.d} (${(best.drop/wk(best)).toFixed(2)} kg/week).` : "";
+  const last=ts.at(-1), regain=best&&last&&last.tr-best.to.tr>=1? ` Then regained to ${last.tr.toFixed(1)} kg by ${last.d}.` : "";
+  return `\nSCALE HISTORY BEFORE FOOD LOGGING (from the smart scale, ${pre[0].d} to ${pre.at(-1).d}; monthly average): ${rows}.${lossTxt}${regain} ${WHO()} wasn't logging food then but says he was eating better during the loss. Use this period as evidence of the pace he has actually sustained and of what he can do again, and mention it when it helps motivation or when setting expectations (e.g. regaining after stopping). There are no intake numbers for it, so never estimate calories or maintenance from it, and don't count those months as the current diet phase, which starts ${T.start}.\n`; }
 function recompText(){ const l=lowW(); let r=null; try{ r=recompCheck(); }catch{}
   return `\nPriority: ${WHO()} cares more about body recomposition (losing fat while keeping or adding muscle) than about scale weight. Judge progress by waist and lifts first. Treat a scale low as a bonus, and say so plainly when the scale stalls but waist and lifts are improving.`
     + (r&&r.state==="ok"? ` Recomp check ${r.first.d} to ${r.last.d}: ${r.v}` : "")
-    + (l? ` Lowest weigh-in so far: ${l.lo.kg} kg on ${l.lo.d}${l.isLatest?" (the latest weigh-in is a new low)":""}.` : "") + "\n"; }
+    + (l? ` Lowest weigh-in since ${T.start}: ${l.lo.kg} kg on ${l.lo.d}${l.isLatest?" (the latest weigh-in is a new low)":""}.` : "") + histText() + "\n"; }
 function renderRecomp(){
   const el=$("recompCard"); if(!el) return; const r=recompCheck(); const dd=d=>parseIso(d).toLocaleDateString("en-AU",{day:"numeric",month:"short"});
   if(r.state==="wait"){ el.replaceChildren(h("strong",{style:"font-size:14px",text:"Recomp check"}),h("p",{class:"note",style:"margin:0",text: r.m.length? `Needs a second waist measurement at least two weeks after ${dd(r.m[0].d)}${r.next?` (from ${dd(r.next)})`:""}. It then compares weight, waist, lean mass and lifts to show whether you're losing fat, building muscle, or neither.` : "Log a waist measurement in Body to start. Two measurements a fortnight apart show whether the scale is telling the whole story."})); return; }
@@ -2900,7 +2913,7 @@ HOW TO USE IT: The data comes first; his notes explain it, they never overrule i
 function reviewPrompt(ph=null){
   const today=iso(new Date());
   const days=lastDays(today,21).reverse().map(k=>{ const d=history[k]; if(!d) return `${k}: not logged`; const t=dayTot(d); const tr=(d.ex||[]).map(e=>e.type+" "+e.min).join("+"); return `${k} ${parseIso(k).toLocaleDateString("en-AU",{weekday:"short"})}${isTravel(k)?" TRAVEL":""}: ${d.food&&d.food.length?`${fmt(t.p)}g P, ${fmt(t.k)} kcal`:"food not logged"}; steps ${d.steps||"?"}; training ${tr||"none"}; water ${((d.water||0)/1000).toFixed(1)} L; sleep ${d.sleep?`"${d.sleep}"`:"?"}${recText(d)}${ciText(d)}`; }).join("\n");
-  const w=[...weights].sort((a,b)=>a.d<b.d?-1:1).map(x=>`${x.d}: ${x.kg} kg${x.official?" (official)":" (bonus)"}`).join("\n");
+  const w=[...weights].filter(x=>x.d>=dayOff(T.start,-14)).sort((a,b)=>a.d<b.d?-1:1).map(x=>`${x.d}: ${x.kg} kg${x.official?" (official)":" (bonus)"}${x.t?` at ${x.t}`:""}`).join("\n");
   const bodyG=`Body goals: waist ${T.waist1||"?"} cm by ${T.goalBy}, ${T.waist2||"?"} cm by ${T.goal2By}; chest-minus-waist gap ${T.gap1||"?"} cm by ${T.goalBy}, ${T.gap2||"?"} cm by ${T.goal2By}.`;
   const gm=goalMath().map(x=>`${x.g} kg by ${x.by}: needs ${x.need.toFixed(2)} kg/week over ${x.weeks.toFixed(1)} weeks${x.proj!=null?`; recent pace projects ${x.proj.toFixed(1)} kg`:""}`).join("; ");
   const weeksTxt=Object.keys(history).length? "" : "";
