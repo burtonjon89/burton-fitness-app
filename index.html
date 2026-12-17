@@ -1057,7 +1057,7 @@ const dirtyDays = new Set(); let weekDirty = null; // local edits this session w
 let reviews = [];
 let week = {start:weekStart(date),done:{},extras:[]};
 const busyTick=new Set();
-const BUILD="v157"; if(window.P87_CONFIG) window.P87_CONFIG.version=BUILD; // the update bar compares version.json with this, so BUILD is the one place to bump
+const BUILD="v158"; if(window.P87_CONFIG) window.P87_CONFIG.version=BUILD; // the update bar compares version.json with this, so BUILD is the one place to bump
 let tapLog=[]; const logTap=(m)=>{ tapLog.push(`${new Date().toISOString().slice(11,23)} ${BUILD} ${m}`); tapLog=tapLog.slice(-25); };
 let tab="today", cat="Shakes & pouches", addMeal=mealNow(), estMeal=mealNow(), extraType="Core";
 
@@ -2381,6 +2381,7 @@ function renderWeights(){
     h("div",{},`${total>=0?"Down":"Up"} ${Math.abs(total).toFixed(1)} kg since you started on ${short(T.start)} (from ${c.base.kg.toFixed(2)} kg). `, c.rate!=null?`Pace ${paceTxt(c)} `:"", tag[1]?h("span",{class:"tag "+tag[0],text:tag[1]}):null),
     pv? h("div",{class:"note",text:pv[1]}) : null,
     (()=>{ const l=lowW(); if(!l) return null; return h("div",{},`Lowest weigh-in since you started on ${short(T.start)}: ${l.lo.kg.toFixed(2)} kg on ${short(l.lo.d)}. `, l.isLatest? h("span",{class:"tag good",text:"New low"}) : null, l.isLatest&&l.prev? ` Beats ${l.prev.kg.toFixed(2)} kg on ${short(l.prev.d)}.` : "", l.trendLow? " Trend weight is at its lowest too." : "", (()=>{ const a=lowW(true); return a&&a.lo.d<T.start&&a.lo.kg<l.lo.kg? ` Scale history low: ${a.lo.kg.toFixed(2)} kg on ${short(a.lo.d)}${a.lo.d.slice(0,4)!==iso(new Date()).slice(0,4)?" "+a.lo.d.slice(0,4):""}, ${(l.lo.kg-a.lo.kg).toFixed(2)} kg to go to beat it.` : ""; })()); })(),
+    (()=>{ const w=watchOuts(); return w.length? h("div",{class:"nudge warn",style:"font-size:13.5px;margin-top:8px"},h("div",{},h("strong",{text:"Watch-outs from your history"}),...w.map(x=>h("div",{style:"margin-top:4px",text:"• "+x.t})))) : null; })(),
     c.trend!=null? h("div",{text:`Trend weight ${c.trend.toFixed(1)} kg (the dark line smooths out daily water swings; judge progress by it).`}) : null,
     T.goal?h("div",{text:`${((c.trend??c.last.kg)-T.goal).toFixed(1)} kg to your ${T.goal} kg goal (dashed line). Orange line marks your start.`}):null);
   { const a=calAdvice(), m=a&&a.m; $("maint").replaceChildren(...(m? [h("div",{},h("strong",{text:`Estimated maintenance: ~${fmt(m.est)} kcal/day`})," ",h("span",{class:"tag "+(m.conf==="good"?"good":m.conf==="fair"?"":"warn"),text:`${m.conf==="fair"?"medium":m.conf} confidence · ± about ${m.plus}`})),
@@ -2669,20 +2670,40 @@ function lowW(all){ const w=[...weights].filter(x=>+x.kg>0&&(all||x.d>=T.start))
 function histText(){ // scale (and Garmin) history from before food logging: monthly picture + the big moves
   const pre=[...weights].filter(x=>+x.kg>0&&x.d<T.start).sort((a,b)=>a.d<b.d?-1:1); if(pre.length<8) return "";
   const mon=new Map(); for(const x of pre){ const k=x.d.slice(0,7); const m=mon.get(k)||{s:0,n:0,st:0,sn:0}; m.s+=x.kg; m.n++; mon.set(k,m); }
-  for(const [k,d] of Object.entries(history)){ if(k>=T.start||!d||d.stepsSrc!=="Garmin"||!(+d.steps>0)) continue; const m=mon.get(k.slice(0,7)); if(m){ m.st+=+d.steps; m.sn++; } }
+  for(const [k,d] of Object.entries(history)){ if(k>=T.start||!d) continue; const m=mon.get(k.slice(0,7)); if(!m) continue;
+    if(d.stepsSrc==="Garmin"&&+d.steps>0){ m.st+=+d.steps; m.sn++; }
+    if(d.gm&&+d.gm.rhr>0){ m.hr=(m.hr||0)+ +d.gm.rhr; m.hn=(m.hn||0)+1; }
+    const ex=d.ex||[], tm=Math.max(0,...ex.filter(e=>e.type==="Tennis").map(e=>+e.min||0)); // per day, so a typed + watch double counts once
+    if(ex.some(e=>e.type==="Weights")) m.gym=(m.gym||0)+1; if(ex.some(e=>e.type==="Tennis")){ m.ten=(m.ten||0)+1; m.tenMin=(m.tenMin||0)+tm; } if(ex.some(e=>e.type==="Walk")) m.walk=(m.walk||0)+1; }
+  const lifeOf=k=>LIFE_EVENTS.find(x=>k>=x.from.slice(0,7)&&k<=x.to.slice(0,7));
   const ml=k=>parseIso(k+"-01").toLocaleDateString("en-AU",{month:"short"});
-  const rows=[...mon.entries()].map(([k,m])=>`${ml(k)} ${(m.s/m.n).toFixed(1)}kg (${m.n} weigh-ins${m.sn>=5?`, ~${fmt(Math.round(m.st/m.sn/100)*100)} steps/day`:""})`).join("; ");
+  const rows=[...mon.entries()].map(([k,m])=>{ const L=lifeOf(k); const bits=[`${m.n} weigh-ins`];
+    if(m.sn>=5) bits.push(`~${fmt(Math.round(m.st/m.sn/100)*100)} steps/day`);
+    if(m.sn>=5) bits.push(`${m.gym||0} gym, ${m.ten||0} tennis${m.tenMin?` (${Math.round(m.tenMin/60)} h)`:""}, ${m.walk||0} walks`);
+    if(m.hn>=5) bits.push(`resting HR ${Math.round(m.hr/m.hn)}`);
+    if(L) bits.push(L.what); return `${ml(k)} ${(m.s/m.n).toFixed(1)}kg (${bits.join(", ")})`; }).join("; ");
   const ts=trendSeries().filter(x=>x.d<T.start); let hi=ts[0], lo=ts[0], best=null;
   for(const x of ts){ if(x.tr>hi.tr) hi=x; if(x.tr<lo.tr) lo=x; }
   { let peak=ts[0]; for(const x of ts){ if(x.tr>peak.tr) peak=x; const drop=peak.tr-x.tr; if(!best||drop>best.drop) best={from:peak,to:x,drop}; } }
   const wk=b=>Math.max(1,(parseIso(b.to.d)-parseIso(b.from.d))/6048e5);
   const lossTxt=best&&best.drop>=1.5? ` Biggest sustained loss: trend ${best.from.tr.toFixed(1)} to ${best.to.tr.toFixed(1)} kg, ${best.from.d} to ${best.to.d} (${(best.drop/wk(best)).toFixed(2)} kg/week).` : "";
   const last=ts.at(-1), regain=best&&last&&last.tr-best.to.tr>=1? ` Then regained to ${last.tr.toFixed(1)} kg by ${last.d}.` : "";
-  return `\nSCALE HISTORY BEFORE FOOD LOGGING (from the smart scale, ${pre[0].d} to ${pre.at(-1).d}; monthly average): ${rows}.${lossTxt}${regain} ${WHO()} wasn't logging food then but says he was eating better during the loss. Use this period as evidence of the pace he has actually sustained and of what he can do again, and mention it when it helps motivation or when setting expectations (e.g. regaining after stopping). There are no intake numbers for it, so never estimate calories or maintenance from it, and don't count those months as the current diet phase, which starts ${T.start}.\n`; }
+  return `\nSCALE HISTORY BEFORE FOOD LOGGING (from the smart scale, ${pre[0].d} to ${pre.at(-1).d}; monthly average): ${rows}.${lossTxt}${regain} ${WHO()} wasn't logging food then but says he was eating better during the loss. Use this period as evidence of the pace he has actually sustained and of what he can do again, and mention it when it helps motivation or when setting expectations (e.g. regaining after stopping). There are no intake numbers for it, so never estimate calories or maintenance from it, and don't count those months as the current diet phase, which starts ${T.start}.`+(LIFE_EVENTS.length? ` Months marked as a life event were a busy family period: never frame them as a lack of discipline. The lesson from them is that when time gets squeezed his movement drops first and weight follows about two months later, so the plan should shrink to a minimum rather than stop.` : "")+` What his history shows: weight fell while he played lots of tennis and walked 7,000+ steps a day, and came back when tennis stopped and steps fell to about 4,500; weigh-ins also thinned out during the regain. Tennis and daily steps are his biggest levers after food.\n`; }
+const LIFE_EVENTS=[{from:"2026-05-01",to:"2026-09-30",what:"busy family period"}]; // shown to the coach as context, never as a failure
+function watchOuts(){ // the patterns that came before his regain in 2026, checked on the last two weeks
+  const dg=k=>k===date? day : history[k]; const out=[]; const today=date;
+  let lastTen=null, tenBefore=false; for(let i=0;i<120;i++){ const k=dayOff(today,-i), d=dg(k); if(d&&(d.ex||[]).some(e=>e.type==="Tennis")){ if(i<14){ lastTen=k; break; } tenBefore=true; if(!lastTen) lastTen=k; break; } }
+  if(lastTen&&lastTen<dayOff(today,-13)) out.push({k:"tennis",t:`No tennis for ${Math.round((parseIso(today)-parseIso(lastTen))/864e5)} days (last ${short(lastTen)}). Last time tennis stopped, the weight came back about two months later. Keep steps at 7,000+ and lift in its place.`});
+  const st=[]; for(let i=1;i<=7;i++){ const d=dg(dayOff(today,-i)); if(d&&+d.steps>0) st.push(+d.steps); }
+  if(st.length>=5){ const a=st.reduce((x,y)=>x+y,0)/st.length; if(a<6000) out.push({k:"steps",t:`Steps are averaging ${fmt(Math.round(a/100)*100)} a day this week. During your regain they sat around 4,500; while you were losing they were 7,000 to 8,600.`}); }
+  const wn=[...weights].filter(x=>+x.kg>0&&x.d>dayOff(today,-14)&&x.d<=today).length; if([...weights].some(x=>+x.kg>0)&&wn<4) out.push({k:"weigh",t:`Only ${wn} weigh-in${wn===1?"":"s"} in the last two weeks. In 2026 fewer weigh-ins came with the regain, so step on the scale a few mornings a week.`});
+  const sl=[]; for(let i=0;i<7;i++){ const d=dg(dayOff(today,-i)); const v=d&&(+d.sleepH||+(d.gm&&d.gm.sleepH)); if(v>0) sl.push(v); }
+  if(sl.length>=4){ const a=sl.reduce((x,y)=>x+y,0)/sl.length; if(a<6) out.push({k:"sleep",t:`Sleep is averaging ${a.toFixed(1)} h this week. Short sleep makes hunger and recovery harder, so protect it where you can.`}); }
+  return out; }
 function recompText(){ const l=lowW(); let r=null; try{ r=recompCheck(); }catch{}
   return `\nPriority: ${WHO()} cares more about body recomposition (losing fat while keeping or adding muscle) than about scale weight. Judge progress by waist and lifts first. Treat a scale low as a bonus, and say so plainly when the scale stalls but waist and lifts are improving.`
     + (r&&r.state==="ok"? ` Recomp check ${r.first.d} to ${r.last.d}: ${r.v}` : "")
-    + (l? ` Lowest weigh-in since ${T.start}: ${l.lo.kg} kg on ${l.lo.d}${l.isLatest?" (the latest weigh-in is a new low)":""}.` : "") + histText() + "\n"; }
+    + (l? ` Lowest weigh-in since ${T.start}: ${l.lo.kg} kg on ${l.lo.d}${l.isLatest?" (the latest weigh-in is a new low)":""}.` : "") + histText() + (()=>{ const w=watchOuts(); return w.length? `\nEARLY WARNINGS (the things that came before his 2026 regain): ${w.map(x=>x.t).join(" ")} When raising these, offer the minimum plan for squeezed weeks (two short lifts, a 7,000-step floor, a few weigh-ins) rather than more effort.` : ""; })() + "\n"; }
 function renderRecomp(){
   const el=$("recompCard"); if(!el) return; const r=recompCheck(); const dd=d=>parseIso(d).toLocaleDateString("en-AU",{day:"numeric",month:"short"});
   if(r.state==="wait"){ el.replaceChildren(h("strong",{style:"font-size:14px",text:"Recomp check"}),h("p",{class:"note",style:"margin:0",text: r.m.length? `Needs a second waist measurement at least two weeks after ${dd(r.m[0].d)}${r.next?` (from ${dd(r.next)})`:""}. It then compares weight, waist, lean mass and lifts to show whether you're losing fat, building muscle, or neither.` : "Log a waist measurement in Body to start. Two measurements a fortnight apart show whether the scale is telling the whole story."})); return; }
