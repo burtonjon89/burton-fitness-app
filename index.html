@@ -1057,7 +1057,7 @@ const dirtyDays = new Set(); let weekDirty = null; // local edits this session w
 let reviews = [];
 let week = {start:weekStart(date),done:{},extras:[]};
 const busyTick=new Set();
-const BUILD="v153"; if(window.P87_CONFIG) window.P87_CONFIG.version=BUILD; // the update bar compares version.json with this, so BUILD is the one place to bump
+const BUILD="v154"; if(window.P87_CONFIG) window.P87_CONFIG.version=BUILD; // the update bar compares version.json with this, so BUILD is the one place to bump
 let tapLog=[]; const logTap=(m)=>{ tapLog.push(`${new Date().toISOString().slice(11,23)} ${BUILD} ${m}`); tapLog=tapLog.slice(-25); };
 let tab="today", cat="Shakes & pouches", addMeal=mealNow(), estMeal=mealNow(), extraType="Core";
 
@@ -1709,26 +1709,31 @@ function euUsual(){ // your usual scale time: the median of the last 14 timed we
   const ms=[...weights].filter(x=>x.t).sort((a,b)=>a.d<b.d?-1:1).slice(-14).map(x=>euMin(x.t)).sort((a,b)=>a-b); return ms.length>=4? ms[Math.floor(ms.length/2)] : null; }
 const euLate = x => { if(!x||!x.t) return false; const u=euUsual(); return u!=null && euMin(x.t)-u>=120; };
 function euImport(list){ // one weigh-in per day: the first one that morning. A day you typed yourself, or removed, is left alone.
-  const skip=new Set(LS.get("euSkip")||[]), byDay=new Map(); let n=0, latest=null;
+  const skip=new Set(LS.get("euSkip")||[]), byDay=new Map(); let n=0, m=0, latest=null;
   for(const w of list){ if(!(w.kg>=35&&w.kg<=250)) continue; const at=new Date(w.ts), d=iso(at), t=String(at.getHours()).padStart(2,"0")+":"+String(at.getMinutes()).padStart(2,"0");
     const cur=byDay.get(d); if(!cur||w.ts<cur.ts) byDay.set(d,{...w,d,t}); }
   for(const w of [...byDay.values()].sort((a,b)=>a.ts-b.ts)){
     if(skip.has(w.d)) continue; const had=weights.find(x=>x.d===w.d);
-    if(had&&(had.src!=="eufy"||had.eid===w.id)) continue; // typed by hand, or already in
+    if(had&&had.eid===w.id) continue; // already in
+    if(had&&had.src!=="eufy"){ // typed by hand: if it's the same reading, tag it with the scale's time; your number stays
+      if(Math.abs(had.kg-w.kg)<=0.3&&!had.t){ const row={...had,t:w.t,src:"eufy",eid:w.id}; weights=weights.map(x=>x.d===w.d?row:x); put(db&&db.doc("weights/w-"+w.d),"w-"+w.d,{...row,at:Date.now()}); m++; }
+      continue; }
     const row={d:w.d,kg:Math.round(w.kg*100)/100,official:parseIso(w.d).getDay()===2&&!awayAt(w.d,euMin(w.t)),t:w.t,src:"eufy",eid:w.id};
     weights=weights.filter(x=>x.d!==w.d); weights.push(row); put(db&&db.doc("weights/w-"+w.d),"w-"+w.d,{...row,at:Date.now()}); n++; latest=row; }
-  if(n){ LS.set("weights",weights); try{ renderWeights(); renderGoals(); renderReviews(); renderCiFlow(); renderTrend(); }catch{} }
-  return {n,latest}; }
-async function euSync(force){
+  if(n||m){ LS.set("weights",weights); try{ renderWeights(); renderGoals(); renderReviews(); renderCiFlow(); renderTrend(); }catch{} }
+  return {n,m,latest}; }
+async function euSync(force,all){
   if(!SA||!euState||!euState.connected||euBusy) return; const last=euState.last||0;
   if(!force&&Date.now()-last<15*60e3) return;
   euBusy=true; try{ renderEuSet(); }catch{}
-  try{ const after=Math.floor((euState.after? euState.after-2*864e5 : Date.now()-14*864e5)/1000);
-    const r=await euCall({action:"sync",after}); const {n,latest}=euImport(r.weighins||[]);
+  try{ const after=all? 0 : Math.floor((euState.after? euState.after-2*864e5 : Date.now()-14*864e5)/1000);
+    const r=await euCall({action:"sync",after}); const {n,m,latest}=euImport(r.weighins||[]);
+    if(all){ euState={...euState,all:Date.now()}; const ws=(r.weighins||[]).map(w=>w.ts), first=ws.length? iso(new Date(Math.min(...ws))) : null;
+      toast(ws.length? `Scale history: ${ws.length} reading${ws.length>1?"s":""} back to ${short(first)}. ${n} new day${n===1?"":"s"} added, ${m} of yours matched.` : "Scale: no history found"); }
     const newest=(r.weighins||[]).reduce((a,w)=>Math.max(a,w.ts),euState.after||0);
     euState={...euState,last:Date.now(),after:newest||euState.after||0}; LS.set("euState",euState); euErr=""; LS.set("euErr","");
     if(latest&&latest.d===iso(new Date())) toast(`⚖️ ${latest.kg.toFixed(2)} kg from your scale at ${euHm(latest.t)}${latest.official?" · official weigh-in":""}${euLate(latest)?" · later than usual":""}`);
-    else if(force) toast(n?`Scale: ${n} weigh-in${n>1?"s":""} added`:"Scale: nothing new");
+    else if(force&&!all) toast(n||m?`Scale: ${n} added${m?`, ${m} of yours matched`:""}`:"Scale: nothing new");
   }catch(e){ if(e.info&&e.info.code==="pick_profile"){ euPick=e.info.profiles||[]; euOpen=true; } else { euErr=String(e&&e.message||e); LS.set("euErr",euErr); if(force) toast("Scale sync failed: "+euErr); } }
   finally{ euBusy=false; try{ renderEuSet(); }catch{} } }
 async function euInit(){ if(!SA||!window.P87_SB) return;
@@ -1749,7 +1754,7 @@ function renderEuSet(){ const el=$("euSet"); if(!el) return; if(!SA){ el.replace
         h("button",{type:"button",class:"v9link",text:euBusy?"Syncing…":euState.last?`synced ${hm(euState.last)} ↻`:"Sync now",...(euBusy?{disabled:""}:{}),on:{click:()=>euSync(true)}})),
       h("div",{class:"note",text: lw? `Last: ${lw.kg.toFixed(2)} kg ${lw.d===iso(new Date())?"today":short(lw.d)} at ${euHm(lw.t)}${euLate(lw)?" (later than usual)":""}.${u!=null?` You usually step on around ${euHm(String(Math.floor(u/60)).padStart(2,"0")+":"+String(u%60).padStart(2,"0"))}.`:""}` : "Step on the scale and the weigh-in shows up here by itself."}),
       euErr? h("div",{class:"note",style:"color:var(--kcal)",text:`Last sync didn't work: ${euErr}`}) : null,
-      h("div",{},h("button",{type:"button",class:"v9link",style:"font-size:12.5px;opacity:.8",text:"Disconnect",on:{click:async()=>{ try{ await euCall({action:"disconnect"}); }catch{} euState={connected:false}; LS.set("euState",euState); renderEuSet(); toast("eufy scale disconnected"); }}}))));
+      h("div",{class:"row",style:"gap:14px;justify-content:flex-start"},h("button",{type:"button",class:"v9link",style:"font-size:12.5px",text:euBusy?"Working…":"Bring in all scale history",...(euBusy?{disabled:""}:{}),on:{click:()=>euSync(true,true)}}),h("button",{type:"button",class:"v9link",style:"font-size:12.5px;opacity:.8",text:"Disconnect",on:{click:async()=>{ try{ await euCall({action:"disconnect"}); }catch{} euState={connected:false}; LS.set("euState",euState); renderEuSet(); toast("eufy scale disconnected"); }}}))));
     return; }
   if(!euOpen){ el.replaceChildren(h("div",{style:"font-size:13.5px"},"⚖️ eufy scale? ",h("button",{type:"button",class:"v9link",style:"display:inline;padding:0",text:"Bring weigh-ins in automatically",on:{click:()=>{ euOpen=true; renderEuSet(); }}}))); return; }
   const em=h("input",{type:"email",name:"eufy-email",placeholder:"EufyLife email",autocomplete:"off",autocapitalize:"none",spellcheck:"false"}), pw=h("input",{type:"password",name:"eufy-pass",placeholder:"EufyLife password",autocomplete:"new-password",autocapitalize:"none",spellcheck:"false"});
