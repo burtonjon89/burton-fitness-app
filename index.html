@@ -1057,7 +1057,7 @@ const dirtyDays = new Set(); let weekDirty = null; // local edits this session w
 let reviews = [];
 let week = {start:weekStart(date),done:{},extras:[]};
 const busyTick=new Set();
-const BUILD="v151"; if(window.P87_CONFIG) window.P87_CONFIG.version=BUILD; // the update bar compares version.json with this, so BUILD is the one place to bump
+const BUILD="v152"; if(window.P87_CONFIG) window.P87_CONFIG.version=BUILD; // the update bar compares version.json with this, so BUILD is the one place to bump
 let tapLog=[]; const logTap=(m)=>{ tapLog.push(`${new Date().toISOString().slice(11,23)} ${BUILD} ${m}`); tapLog=tapLog.slice(-25); };
 let tab="today", cat="Shakes & pouches", addMeal=mealNow(), estMeal=mealNow(), extraType="Core";
 
@@ -2448,7 +2448,10 @@ function loadToday(){
 function tomorrowPlan(){
   const k=dayOff(iso(new Date()),1); let wp=null; try{ wp=weekPlan(weekStart(k)); }catch{}
   const p=wp&&wp.placed.find(x=>x.d===k);
-  let id= p? p.id : (wp&&wp.picks&&wp.picks.includes(k)&&!trainAway(k)? "d4" : null);
+  let id= p? p.id : null;
+  // a picked gym day with no main session left: Day 4 if it's still open this week, else a Top-up (extras) session
+  if(!id&&wp&&wp.picks&&wp.picks.includes(k)&&!trainAway(k)){ const wd= weekStart(k)===weekStart(iso(new Date()))? {...fwdDone(wp.ws),...((week&&week.done)||{})} : fwdDone(wp.ws);
+    id= !wd.d4? "d4" : ["d1","d2","d3"].every(x=>wd[x])? "topup" : null; }
   let tn=false; try{ tn=tennisDay(k); }catch{}
   // when he usually starts lifting: middle of his last 8 main sessions
   const hrs=Object.values(lifts).filter(s=>s&&s.status==="done"&&s.start&&/^d\d/.test(s.day||"")).sort((a,b)=>b.start-a.start).slice(0,8).map(s=>{ const d=new Date(s.start); return d.getHours()+d.getMinutes()/60; }).sort((a,b)=>a-b);
@@ -5145,7 +5148,7 @@ function readinessCard(){
 // ---------- week plan: where each main session goes, at home or away ----------
 const MAIN_DOW={d1:0,d2:1,d3:2}; // recommended days when nothing else is known: Mon, Tue, Wed (0 = Monday)
 const STAND={h1:"d3",h2:"d2",h3:"d1"}; // the main session a hotel session stands in for
-const pName = id => (PLAN.find(p=>p.id===id)||{name:id}).name;
+const pName = id => id==="topup"? "Top-up session (extras)" : (PLAN.find(p=>p.id===id)||{name:id}).name;
 const pShort = id => pName(id).split(" · ")[0];
 /* bring forward: "n:d1" is next week's Day 1 done early. It's ticked off next week (T.fwd), its sets count in the week they're done */
 function isNext(id){ return typeof id==="string"&&id.startsWith("n:"); }
@@ -5227,7 +5230,7 @@ function weekAhead(){
     for(const id of Object.keys(wdone)) if(wdone[id]===k && !done.some(s=>s.day===id||(s.covers||[]).includes(id))) lines.push({t:"✓ "+(SH[id]||(atHome(k)?"Home":"Hotel")),c:"done"});
     const p=r.plan.find(x=>x.d===k); if(p) lines.push({t:(p.hotel?(atHome(k)?"Home":"Hotel"):SH[p.id])+(p.sugg?"?":""),c:p.sugg?"opt":"plan"});
     const picked= P? P.has(k) : !!(p&&!p.sugg);
-    if(P&&P.has(k)&&!p&&k>=today&&!done.length) lines.push({t:"Gym",c:"plan"});
+    if(P&&P.has(k)&&!p&&k>=today&&!done.length) lines.push({t: !trainAway(k)&&["d1","d2","d3","d4"].every(x=>wdone[x])? "Top-up" : "Gym",c:"plan"});
     if(i===3&&!P&&k>=today&&!p&&!lines.length&&!wdone.d4&&!trainAway(k)&&!r.unplaced.length) lines.push({t:"Bonus?",c:"opt"});
     if(tennisDay(k)) lines.push({t:"Tennis",c:"ten"});
     if(trainAway(k)&&!p) lines.push({t: atHome(k)&&(curTripRaw(k)||{}).home? `Back ${hhmm(curTripRaw(k).home)}` : "Away",c:"opt"});
