@@ -1056,7 +1056,7 @@ const dirtyDays = new Set(); let weekDirty = null; // local edits this session w
 let reviews = [];
 let week = {start:weekStart(date),done:{},extras:[]};
 const busyTick=new Set();
-const BUILD="v149"; if(window.P87_CONFIG) window.P87_CONFIG.version=BUILD; // the update bar compares version.json with this, so BUILD is the one place to bump
+const BUILD="v150"; if(window.P87_CONFIG) window.P87_CONFIG.version=BUILD; // the update bar compares version.json with this, so BUILD is the one place to bump
 let tapLog=[]; const logTap=(m)=>{ tapLog.push(`${new Date().toISOString().slice(11,23)} ${BUILD} ${m}`); tapLog=tapLog.slice(-25); };
 let tab="today", cat="Shakes & pouches", addMeal=mealNow(), estMeal=mealNow(), extraType="Core";
 
@@ -1073,7 +1073,11 @@ const ACT_RX=/tennis|gym|weights|lift|run|ride|cycl|swim|session|training|game|m
 // "No tennis tonight", "gym cancelled", "skipping the game": a negated plan isn't a plan
 const NEG_RX=/\b(no|not|cancel+ed|cancel|skip(?:ping|ped)?|won'?t|isn'?t|pulled out|rained out|called off|without)\b/i;
 const tennisSet = k => (T.tennisX||{})[k]; // true = playing, false = not, undefined = usual schedule
+// gym already done (or under way) that day: a "gym later" plan is then fulfilled, not a second session
+const GYM_RX=/gym|weights|lift/i;
+const gymDone = k => ((histDay(k)||{}).ex||[]).some(e=>e.type==="Weights"&&(+e.min||0)>0) || Object.values(lifts).some(s=>s&&s.date===k&&(s.status==="done"||s.id===liftActive));
 function laterPlan(){ let parts=(day.later||"").split(/[,;]+/).map(x=>x.trim()).filter(Boolean).filter(x=>!NEG_RX.test(x));
+  if(gymDone(date)) parts=parts.filter(x=>!GYM_RX.test(x));
   // tennis comes from the one tennis setting for the day (set on Today or Train), so it never has to be typed here as well
   parts=parts.filter(x=>!/tennis/i.test(x)); if(tennisDay(date)&&!tennisLogged(date)) parts.push("Tennis tonight");
   return parts.join(", "); }
@@ -1082,7 +1086,7 @@ function plannedMin(){ const t=laterPlan(); if(!t||!(ACT_RX.test(t)||(T.sport&&t
   let m= hr? +hr[1]*60 : mn? +mn[1] : 0;
   if(!m&&rg){ let a=+rg[1]+(+rg[2]||0)/60, b=+rg[3]+(+rg[4]||0)/60; if(b<=a) b+=12; m=Math.round((b-a)*60); }
   if(!m||m>300) m=/tennis/i.test(t)?120:75;
-  return day.ex.some(e=>e.type!=="Walk"&&e.min>=30&&(new RegExp(e.type,"i").test(t)||(e.note&&t.toLowerCase().includes(String(e.note).toLowerCase()))))? 0 : m; }
+  return day.ex.some(e=>e.type!=="Walk"&&e.min>=30&&(new RegExp(e.type,"i").test(t)||(e.type==="Weights"&&GYM_RX.test(t))||(e.note&&t.toLowerCase().includes(String(e.note).toLowerCase()))))? 0 : m; }
 const trainWater = () => Math.min(1000, Math.round((trainMin()+plannedMin())/60*500/250)*250);
 // Sodium top-up: +250 ml per 1,000 mg over the sodium limit (cap +500 ml); the kidneys need roughly 150-300 ml extra urine per 1,000 mg. Falls back to +250 ml on a clearly salty day when sodium data is thin.
 function naWater(){ if(!day||!Array.isArray(day.food)||!day.food.length) return 0;
@@ -4740,7 +4744,8 @@ function renderLater(){
     h("div",{style:"display:flex;align-items:center;gap:8px;flex-wrap:wrap"},
       h("span",{style:"font-size:14px"},h("strong",{text:on?"Tennis tonight ✓":"No tennis today"}),on?" · calories and water raised":""),
       h("button",{type:"button",class:"btn alt sm",text:on?"Not playing":"I'm playing",on:{click:()=>toggleTennis(k)}}));
-  $("laterChips").replaceChildren(tq||"",...LATER_CHIPS().map(c=>h("button",{type:"button",class:"chip","aria-pressed":String(cur.includes(c.toLowerCase())),text:c,on:{click:()=>{
+  const gd=gymDone(k), gq= gd? h("div",{class:"note",style:"margin:0",text:/gym/i.test(cur)?"Gym today: done ✓ · your \"Gym later\" plan counts as this session":"Gym today: done ✓"}) : null;
+  $("laterChips").replaceChildren(tq||"",gq||"",...LATER_CHIPS().filter(c=>!(gd&&/gym/i.test(c))).map(c=>h("button",{type:"button",class:"chip","aria-pressed":String(cur.includes(c.toLowerCase())),text:c,on:{click:()=>{
     const parts=(day.later||"").split(/,\s*/).filter(Boolean); const i=parts.findIndex(x=>x.toLowerCase()===c.toLowerCase());
     if(i>=0) parts.splice(i,1); else parts.push(c); setLater(parts.join(", ")); }}})));
 }
