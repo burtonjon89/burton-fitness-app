@@ -1055,7 +1055,7 @@ const dirtyDays = new Set(); let weekDirty = null; // local edits this session w
 let reviews = [];
 let week = {start:weekStart(date),done:{},extras:[]};
 const busyTick=new Set();
-const BUILD="v147"; if(window.P87_CONFIG) window.P87_CONFIG.version=BUILD; // the update bar compares version.json with this, so BUILD is the one place to bump
+const BUILD="v148"; if(window.P87_CONFIG) window.P87_CONFIG.version=BUILD; // the update bar compares version.json with this, so BUILD is the one place to bump
 let tapLog=[]; const logTap=(m)=>{ tapLog.push(`${new Date().toISOString().slice(11,23)} ${BUILD} ${m}`); tapLog=tapLog.slice(-25); };
 let tab="today", cat="Shakes & pouches", addMeal=mealNow(), estMeal=mealNow(), extraType="Core";
 
@@ -6686,6 +6686,10 @@ function recentMealsText(){
     lines.push(`${parseIso(k).toLocaleDateString("en-AU",{weekday:"long",day:"numeric",month:"short"})} (${rel}): ${ms.join(" | ")}`); }
   const t=lines.join("\n"); return t.length>4000? t.slice(0,4000)+"…" : t;
 }
+/* Coach's take on an estimated meal: the same call returns a short, friendly verdict against the day so far plus a few optional add-ons.
+   The numbers on the card (protein, kcal left, sodium, fibre, treats) are worked out by the app from what's ticked, not by Claude. */
+const COACH_SPEC=`, "coach": {"tone": "great" | "good" | "ok" | "treat", "verdict": "2-4 word tag, e.g. Great pick, Solid, Fine, Treat · fits today", "say": "2-3 short friendly sentences", "adds": [{"name": "add-on with portion, e.g. Spinach, handful", "protein": number, "kcal": number, "fibre_g": number, "sodium_mg": number, "satfat_g": number}]}`;
+const COACH_RULES=`\n\nCOACH: also act as his friendly dietitian for "coach". He's on a slow cut / recomp and protein comes first. Judge this meal against his day so far (protein, calories left, sodium, fibre and his ${T.treatK||250} kcal treat budget) in 2-3 short sentences with one or two numbers; say what's good about it first. Never preachy or critical: treats are normal, so for a treat (tone "treat") be relaxed (e.g. "Enjoy it") and only mention budget if it clearly blows the day, then calmly, no making up for it tomorrow. "adds": 0-4 simple optional extras that would round this meal out (usually fibre, veg, fruit or protein if short; lighter ones if calories are tight), common things he may or may not have on hand; empty if it's already well rounded.`;
 async function askClaude(mode){
   const text=$("eoText").value.trim(); const files=[...eoFiles];
   if(!text && !files.length){ toast(mode==="make"? "Snap the fridge or list what's there first" : "Describe the meal or menu first"); return; }
@@ -6698,7 +6702,7 @@ async function askClaude(mode){
     : mode==="pick"
     ? `Recommend what to order from the menu or place described${files.length?" and in the attached photos":""}, given what's left of his day. If he only names a place or chain (e.g. McDonald's, Guzman y Gomez, Subway), use what you know of its current Australian menu, including customisations he can ask for; if you're unsure an item exists, say so. Best pick first, then up to 3 alternatives, each with alterations to ask for (swap chips for salad, sauce on the side, extra protein). Notes: up to 4 things to skip or watch.`
     : `Estimate the protein and calories of this ${estMeal.toLowerCase()}${files.length?", using the attached photos":""}. It may be homemade, leftovers, takeaway or restaurant. List each component separately with an assumed portion in the name (e.g. "Chicken thigh, ~120g cooked"), including cooking oil, butter, sauces or cheese if they're likely, so he can correct any one. ACCURACY: use cooked-weight values and don't round fatty meats down: middle bacon ~300 kcal and 25g protein per 100g cooked; sausages 230-300 kcal per 100g cooked (pork and gourmet at the top); skin-on chicken ~215 kcal and 27g protein per 100g of meat; cooked beef patties ~24g protein per 100g. At chains use the specific item, not a menu average: e.g. a KFC Australia Original Recipe breast is ~460 kcal and 36g protein (KFC's 984 kJ "1 piece" figure is an average across all cuts, and a breast is the biggest). When unsure, lean higher on calories and lower on protein. Notes: up to 3 short points on what moved the numbers most or what to change next time.${files.length?` NUTRITION LABELS: if an attached photo shows a nutrition information panel, that product is its own item: set label_photo to that photo's number (1 = first photo) and label_serves to how many label serves he ate going by his text (half the pack, 2 of these, 300g: work it out against the serve size; 1 if he doesn't say). Don't estimate a labelled item from how it looks: the panel is read separately and replaces your numbers, so just give your best rough numbers for it. Items without a panel: label_photo 0.`:""}`;
-  const prompt = `${coach()}\n\n${ctx}${recent}\n\n${task} For drinks (water, coffee, tea, soft drink, milk), give fluid_ml as the drink volume; use 0 for food. Estimates are rough midpoints; round protein to whole grams and calories to the nearest 10.\n\n${WHO()} wrote:\n"""${text||"(see photos)"}"""${savedFoodsText()}\n\nReturn ONLY JSON: {"title": "short name for the whole meal, under 50 characters, e.g. Frangos chicken, salad", "summary": "one or two plain sentences", "items": [{"name": "component or dish, with portion", "saved": "exact saved label food name, or empty", "serves": number, "protein": number, "kcal": number, "fibre_g": number, "sodium_mg": number, "satfat_g": number (saturated fat grams), "fluid_ml": number, "why": "short reason, assumption or alteration"${mode==="est"&&files.length?`, "label_photo": number, "label_serves": number`:""}}], "notes": ["short point"]}`;
+  const prompt = `${coach()}\n\n${ctx}${recent}\n\n${task} For drinks (water, coffee, tea, soft drink, milk), give fluid_ml as the drink volume; use 0 for food. Estimates are rough midpoints; round protein to whole grams and calories to the nearest 10.\n\n${WHO()} wrote:\n"""${text||"(see photos)"}"""${savedFoodsText()}\n\nReturn ONLY JSON: {"title": "short name for the whole meal, under 50 characters, e.g. Frangos chicken, salad", "summary": "one or two plain sentences", "items": [{"name": "component or dish, with portion", "saved": "exact saved label food name, or empty", "serves": number, "protein": number, "kcal": number, "fibre_g": number, "sodium_mg": number, "satfat_g": number (saturated fat grams), "fluid_ml": number, "why": "short reason, assumption or alteration"${mode==="est"&&files.length?`, "label_photo": number, "label_serves": number`:""}}], "notes": ["short point"]${mode==="est"?COACH_SPEC:""}}${mode==="est"?COACH_RULES:""}`;
   const out=$("eoOut"); out.replaceChildren(h("div",{class:"card note",text:mode==="make"?"Seeing what you've got…":mode==="pick"?"Reading the menu…":"Estimating…"}));
   $("eoPick").disabled=$("eoEst").disabled=$("eoMake").disabled=true;
   ctl?.abort(); ctl=new AbortController();
@@ -6737,19 +6741,42 @@ function saveLabelFood(L,chk){
   const f={name,p:P,k:K,...(L.fibre_g!=null?{fib:+L.fibre_g}:{}),...(L.sodium_mg!=null?{na:Math.round(+L.sodium_mg)}:{}),...(L.satfat_g!=null?{sf:Math.round(+L.satfat_g*10)/10}:{}),...(+L.fluid_ml?{ml:Math.round(+L.fluid_ml)}:{}),...(chk?{chk}:{lbl:1})};
   if(i<0) custom.unshift(f); else custom[i]=f; writeCustom(); try{ renderFoods(); }catch{}
 }
+function coachCard(c,items,addRow,redraw){
+  if(!c||typeof c!=="object"||!String(c.say||"").trim()) return null;
+  const tone=["great","good","ok","treat"].includes(c.tone)? c.tone : "good", col=tone==="treat"?"var(--kcal)":tone==="ok"?"var(--blue)":"var(--protein)";
+  const pill=t=>h("span",{style:"padding:2px 8px;border:1px solid var(--line);border-radius:999px",text:t});
+  const nums=h("div",{class:"note",style:"display:flex;gap:6px;flex-wrap:wrap;font-variant-numeric:tabular-nums"});
+  const draw=()=>{ const sel=items.filter(i=>i.on), t=totals(), m=microTotals(day), P=t.p+sel.reduce((a,x)=>a+x.p,0), K=t.k+sel.reduce((a,x)=>a+x.k,0);
+    const out=[pill(`Protein ${fmt(P)} / ${fmt(pLo())}g`), K<=kHi()? pill(K>=kLo()? `${fmt(K)} kcal, in range` : `${fmt(Math.max(0,kLo()-K))}–${fmt(kHi()-K)} kcal left`) : pill(`${fmt(K-kHi())} kcal over range`)];
+    if(sel.some(x=>x.na!=null)){ const na=m.na+sel.reduce((a,x)=>a+(+x.na||0),0); out.push(pill(`Sodium ${fmt(na)} / ${fmt(T.na)} mg`)); }
+    if(sel.some(x=>x.fib!=null)){ const fb=m.fib+sel.reduce((a,x)=>a+(+x.fib||0),0); out.push(pill(`Fibre ${fmt(fb)} / ${fmt(T.fib)}g`)); }
+    const tk=sel.filter(x=>isTreat(x.name)).reduce((a,x)=>a+x.k,0); if(tk) out.push(pill(`Treats ${fmt(treatK(day)+tk)} / ${fmt(T.treatK||250)} kcal`));
+    nums.replaceChildren(...out); };
+  const adds=(Array.isArray(c.adds)?c.adds:[]).filter(a=>a&&a.name).slice(0,4);
+  const chips=adds.map(a=>{ const b=h("button",{type:"button",class:"chip",style:"border-color:var(--protein)",text:`+ ${a.name}`,on:{click:()=>{
+      const it={name:String(a.name),p:Math.round(+a.protein||0),k:Math.round(+a.kcal||0),ml:0,fib:a.fibre_g!=null?+a.fibre_g:null,na:a.sodium_mg!=null?+a.sodium_mg:null,sf:a.satfat_g!=null?+a.satfat_g:null,why:"Coach's add-on",on:true};
+      items.push(it); addRow(it,items.length-1); redraw(); b.disabled=true; b.textContent=`✓ ${a.name}`; }}}); return b; });
+  const el=h("div",{class:"card",style:`margin-top:10px;border-left:4px solid ${col};display:flex;flex-direction:column;gap:8px`},
+    h("div",{style:"display:flex;align-items:center;gap:8px;flex-wrap:wrap"},h("strong",{text:"Coach's take"}),c.verdict? h("span",{class:"tag",style:`background:${col};color:var(--surface)`,text:String(c.verdict).slice(0,30)}) : null),
+    h("div",{style:"font-size:14px;line-height:1.45",text:String(c.say)}), nums,
+    chips.length? h("div",{},h("div",{style:"font-size:13px;font-weight:600;margin-bottom:4px",text:tone==="treat"?"Want more for less? Could add":"If you have it, could add"}),
+      h("div",{style:"display:flex;gap:6px;flex-wrap:wrap"},...chips),
+      h("div",{class:"note",style:"margin-top:4px",text:"Tap one to add it to this meal. No worries if you don't have them."})) : null);
+  return {el,draw};
+}
 function renderAdvice(r,mode){ const make=mode==="make"; if(make) mode="pick";
   const items=(Array.isArray(r?.items)?r.items:[]).map(it=>({name:String(it.name||"Item"),p:Math.round(+it.protein||0),k:Math.round(+it.kcal||0),ml:Math.max(0,Math.round(+it.fluid_ml||0)),fib:it.fibre_g!=null?+it.fibre_g:null,na:it.sodium_mg!=null?+it.sodium_mg:null,sf:it.satfat_g!=null?+it.satfat_g:null,why:it.why?String(it.why):"",on:true})).map((it,i)=>{ const raw=(r?.items||[])[i]; return raw&&raw._lbl? {...it,lbl:!raw._lbl.chk,chk:raw._lbl.chk||null} : applySaved(it,raw); });
   const out=$("eoOut"); const kids=[];
   if(r?.summary) kids.push(h("p",{style:"margin:0 0 10px",text:String(r.summary)}));
   const list=h("div",{class:"list"}); kids.push(list);
   const footer=h("div",{style:"display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px;flex-wrap:wrap"});
-  const drawFooter=()=>{
+  let drawFooter=()=>{
     if(mode!=="est") return;
     const sel=items.filter(i=>i.on), P=sel.reduce((a,x)=>a+x.p,0), K=sel.reduce((a,x)=>a+x.k,0);
     footer.replaceChildren(h("span",{class:"num"},`${sel.length} of ${items.length} items: `,h("span",{class:"pp",text:P+"g"})," · ",h("span",{class:"kk",text:fmt(K)+" kcal"})),
       h("button",{class:"btn sm",text:`Add to ${estMeal}`,on:{click:e=>{ if(!sel.length) return; const nm=(r&&r.title? String(r.title) : ($("eoText").value.trim().split(/[\n.]/)[0]||estMeal)).slice(0,60); addFood({name:nm,p:P,k:K,ml:sel.reduce((a,x)=>a+x.ml,0),fib:sel.some(x=>x.fib!=null)?sel.reduce((a,x)=>a+(+x.fib||0),0):undefined,na:sel.some(x=>x.na!=null)?sel.reduce((a,x)=>a+(+x.na||0),0):undefined,sf:sel.some(x=>x.sf!=null)?sel.reduce((a,x)=>a+(+x.sf||0),0):undefined,...(sel.every(x=>x.lbl)?{lbl:1}:sel.some(x=>x.lbl)?{lblPart:sel.filter(x=>x.lbl).length}:{}),parts:sel.map(x=>({name:x.name,p:Math.round(x.p),k:Math.round(x.k),...(x.lbl?{lbl:1}:{})})),desc:$("eoText").value.trim().slice(0,400)},estMeal,`Estimated · ${sel.map(s=>s.name).join(", ")}`.slice(0,160)); const msg=`Added ${nm} to ${estMeal} · ${P}g · ${fmt(K)} kcal`; eoReset(); $("eoOut").replaceChildren(h("div",{class:"nudge good",text:msg})); eoClearShow(); }}}));
   };
-  items.forEach((it,i)=>{
+  const addRow=(it,i)=>{
     const pIn=h("input",{type:"number",inputmode:"decimal",value:String(it.p),"aria-label":"Protein grams",style:"width:62px;padding:5px 6px"});
     const kIn=h("input",{type:"number",inputmode:"numeric",value:String(it.k),"aria-label":"Calories",style:"width:70px;padding:5px 6px"});
     pIn.addEventListener("input",()=>{it.p=parseFloat(pIn.value)||0;drawFooter();});
@@ -6759,8 +6786,9 @@ function renderAdvice(r,mode){ const make=mode==="make"; if(make) mode="pick";
       h("div",{class:"nm"},h("div",{},mode==="pick"&&i===0?h("span",{class:"tag good",text:make?"Best fit":"Best pick",style:"margin-right:6px"}):null,it.name,it.lbl?h("span",{class:"vt",title:"Numbers from a label you scanned",text:LBL_TXT}):null),it.why?h("small",{text:it.why,style:it.chk?"color:var(--kcal)":""}):null,
         h("div",{style:"display:flex;gap:6px;align-items:center;margin-top:5px;flex-wrap:wrap"},pIn,h("span",{class:"note",text:"g"}),kIn,h("span",{class:"note",text:"kcal"}),h("span",{class:"ratio "+ratioClass(it.p,it.k),text:ratioText(it.p,it.k)}))),
       mode==="pick"? h("button",{class:"btn sm",text:"Add",on:{click:e=>{addFood({name:it.name,p:it.p,k:it.k,ml:it.ml,fib:it.fib??undefined,na:it.na??undefined,sf:it.sf??undefined,...(it.lbl?{lbl:1}:{})},estMeal,it.lbl?"Label":"Estimated");e.target.textContent="Added";e.target.disabled=true;}}}) : null));
-  });
-  if(mode==="est"){ kids.push(footer); drawFooter(); }
+  };
+  items.forEach(addRow);
+  if(mode==="est"){ kids.push(footer); const ck=coachCard(r&&r.coach,items,addRow,()=>drawFooter()); if(ck){ kids.push(ck.el); const df=drawFooter; drawFooter=()=>{ df(); ck.draw(); }; } drawFooter(); }
   const notes=Array.isArray(r?.notes)?r.notes:[];
   if(notes.length) kids.push(h("div",{class:"card",style:"margin-top:10px"},h("strong",{text:make?"Tips":mode==="pick"?"Skip or watch":"What moved the numbers"}),h("ul",{class:"pit"},...notes.map(n=>h("li",{text:String(n)})))));
   if(mode==="est") kids.push(h("p",{class:"note",style:"margin-top:8px",text:"Untick anything you didn't eat, or change a number, then add it."}));
