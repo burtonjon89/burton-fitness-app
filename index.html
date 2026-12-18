@@ -888,10 +888,10 @@ const EXTRAS = ["Core","Calves","Incline walk","Rowing","Arms","Stretching","Oth
 const WHO=()=>(T&&T.name)||"the user", ABOUT=()=>(T&&T.about)||"an adult";
 /* Upper / lower week (from T.ulFrom, a Monday): Day 1 light lower + pull (tennis Monday), Day 2 upper chest-led, Day 3 main lower,
    Day 4 upper back-led; all four are main sessions. Before that date the old 3 + optional bonus layout applies, so past weeks read as they were. */
-const PLAN_UL={d1:{name:"Day 1 · Lower A + pull",hint:"Monday · light legs before tennis, then back, rear delts and core",min:40},
-  d2:{name:"Day 2 · Upper A, chest-led",hint:"Tuesday · heavy incline press, lats, chest, arms",min:50},
-  d3:{name:"Day 3 · Lower B",hint:"Wednesday · main leg day, two days before tennis",min:45},
-  d4:{name:"Day 4 · Upper B, back-led",hint:"Thursday · heavy row, upper chest, arms · fine the day before tennis",min:50}};
+const PLAN_UL={d1:{name:"Day 1 · Lower A + pull",hint:"Monday · light legs before tennis, then back, shoulders, arms and core",min:55},
+  d2:{name:"Day 2 · Upper A, chest-led",hint:"Tuesday · heavy incline press, lats, chest, arms",min:55},
+  d3:{name:"Day 3 · Lower B",hint:"Wednesday · main leg day, two days before tennis",min:55},
+  d4:{name:"Day 4 · Upper B, back-led",hint:"Thursday · heavy row, upper chest, arms · fine the day before tennis",min:55}};
 function isUL(d){ try{ const f=T&&(T.ulFrom||(T.nextPlan&&T.nextPlan.ulFrom)); return !!(f&&(d||iso(new Date()))>=f); }catch{ return false; } }
 const mainIds = d => isUL(d)? ["d1","d2","d3","d4"] : ["d1","d2","d3"];
 const legIds = d => isUL(d)? ["d1","d3"] : ["d2"];      // sessions that train legs
