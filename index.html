@@ -1057,7 +1057,7 @@ const dirtyDays = new Set(); let weekDirty = null; // local edits this session w
 let reviews = [];
 let week = {start:weekStart(date),done:{},extras:[]};
 const busyTick=new Set();
-const BUILD="v160"; if(window.P87_CONFIG) window.P87_CONFIG.version=BUILD; // the update bar compares version.json with this, so BUILD is the one place to bump
+const BUILD="v161"; if(window.P87_CONFIG) window.P87_CONFIG.version=BUILD; // the update bar compares version.json with this, so BUILD is the one place to bump
 let tapLog=[]; const logTap=(m)=>{ tapLog.push(`${new Date().toISOString().slice(11,23)} ${BUILD} ${m}`); tapLog=tapLog.slice(-25); };
 let tab="today", cat="Shakes & pouches", addMeal=mealNow(), estMeal=mealNow(), extraType="Core";
 
@@ -5452,7 +5452,7 @@ function recoveryBuild(){
 function qsDefaults(){ if(qs.eq) return; const p=LS.get("qsPrefs")||{}; const tr=curTrip(iso(new Date())), hz=atHome(iso(new Date())); qs.eq= tr&&!hz? (tr.gym?"db":"bw") : tr&&hz&&!gymDayAway(iso(new Date()))? "bw" : (p.eq||"gym"); qs.min=p.min||qs.min; }
 /* ---------- muscle readiness: last 4 days of sets, how hard they felt, tennis, sleep/feel, niggles and his own taps ---------- */
 const REC_H={Quads:60,"Hamstrings & glutes":60,Back:48,Chest:48,Shoulders:40,Biceps:36,Triceps:36,Calves:36,Core:30};
-const SORE_TO_MUS={chest:["Chest"],"upper back":["Back"],arms:["Biceps","Triceps"],biceps:["Biceps"],triceps:["Triceps"],quads:["Quads"],"hamstrings & glutes":["Hamstrings & glutes"],calves:["Calves"],
+const SORE_TO_MUS={chest:["Chest"],"upper back":["Back"],arms:["Biceps","Triceps"],biceps:["Biceps"],triceps:["Triceps"],quads:["Quads"],"hamstrings & glutes":["Hamstrings & glutes"],calves:["Calves"],core:["Core"],
   shoulder:["Shoulders","Chest"],elbow:["Triceps","Biceps"],knee:["Quads"],"lower back":["Hamstrings & glutes","Back"],hip:["Quads","Hamstrings & glutes"],wrist:["Biceps","Triceps"]};
 const JOINTS=new Set(["shoulder","elbow","knee","lower back","hip","wrist"]);
 /* tennis: he's usually properly sore after it */
@@ -5585,7 +5585,7 @@ function quickBuild(o){
   const yk=dayOff(d,-1), yMus=new Map();
   for(const s of Object.values(lifts)) if(s.status==="done"&&s.date===yk) for(const e of s.ex||[]) for(const [m,f] of muscleOf(e.name)) yMus.set(m,(yMus.get(m)||0)+f*splitSets(e.log||[],isAssist(e.name)).work.length);
   const tennisTn=tennisDay(d); /* triceps are fine the day before tennis, just not on the day */
-  const SORE_MAP={shoulder:["Shoulders","Chest"],elbow:["Triceps","Biceps"],knee:["Quads"],"lower back":["Hamstrings & glutes"],hip:["Quads","Hamstrings & glutes"],chest:["Chest"],"upper back":["Back"],arms:["Biceps","Triceps"],biceps:["Biceps"],triceps:["Triceps"],quads:["Quads"],"hamstrings & glutes":["Hamstrings & glutes"],calves:["Calves"]};
+  const SORE_MAP={shoulder:["Shoulders","Chest"],elbow:["Triceps","Biceps"],knee:["Quads"],"lower back":["Hamstrings & glutes"],hip:["Quads","Hamstrings & glutes"],chest:["Chest"],"upper back":["Back"],arms:["Biceps","Triceps"],biceps:["Biceps"],triceps:["Triceps"],quads:["Quads"],"hamstrings & glutes":["Hamstrings & glutes"],calves:["Calves"],core:["Core"]};
   const soreAreas=nigglesFor(histDay(d)).filter(n=>n.level>=2).map(n=>String(n.area).toLowerCase()); const soreMus=new Set(soreAreas.flatMap(a=>SORE_MAP[a]||[]));
   const allowed=FO.ms;
   const slots={10:3,15:4,20:5,30:7,45:9}[MIN]||5;
@@ -6234,7 +6234,7 @@ function renderStreaks(){
 
 // ---------- soreness & niggles ----------
 const NIGGLE_AREAS=[["Elbow","joint"],["Shoulder","joint"],["Knee","joint"],["Lower back","joint"],["Wrist","joint"],["Hip","joint"],
-  ["Chest","muscle"],["Upper back","muscle"],["Biceps","muscle"],["Triceps","muscle"],["Quads","muscle"],["Hamstrings & glutes","muscle"],["Calves","muscle"]];
+  ["Chest","muscle"],["Upper back","muscle"],["Biceps","muscle"],["Triceps","muscle"],["Quads","muscle"],["Hamstrings & glutes","muscle"],["Calves","muscle"],["Core","muscle"]];
 const LEVELS=["","Mild","Moderate","Limits training"];
 // joint -> exercises it loads, and safer swaps
 const JOINT_RULES={
@@ -6251,7 +6251,7 @@ const JOINT_RULES={
   "Hip":{hit:/squat|hack|lunge|split|rdl|romanian|deadlift|leg press/i,
     swaps:[[/squat|hack|lunge|split/i,["Leg Press (limited depth)","Leg Extensions"]],[/rdl|romanian|deadlift/i,["Lying Leg Curl"]]]}
 };
-const MUSCLE_AREA={"Chest":["Chest"],"Upper back":["Back"],"Arms":["Biceps","Triceps"],"Biceps":["Biceps"],"Triceps":["Triceps"],"Quads":["Quads"],"Hamstrings & glutes":["Hamstrings & glutes"],"Calves":["Calves"]};
+const MUSCLE_AREA={"Chest":["Chest"],"Upper back":["Back"],"Arms":["Biceps","Triceps"],"Biceps":["Biceps"],"Triceps":["Triceps"],"Quads":["Quads"],"Hamstrings & glutes":["Hamstrings & glutes"],"Calves":["Calves"],"Core":["Core"]};
 function nigglesFor(dd){ return Array.isArray(dd&&dd.niggles)? dd.niggles : []; }
 function recentJointNiggles(days){
   const cut=iso(new Date(Date.now()-days*864e5)); const c={};
