@@ -1057,7 +1057,7 @@ const dirtyDays = new Set(); let weekDirty = null; // local edits this session w
 let reviews = [];
 let week = {start:weekStart(date),done:{},extras:[]};
 const busyTick=new Set();
-const BUILD="v162"; if(window.P87_CONFIG) window.P87_CONFIG.version=BUILD; // the update bar compares version.json with this, so BUILD is the one place to bump
+const BUILD="v163"; if(window.P87_CONFIG) window.P87_CONFIG.version=BUILD; // the update bar compares version.json with this, so BUILD is the one place to bump
 let tapLog=[]; const logTap=(m)=>{ tapLog.push(`${new Date().toISOString().slice(11,23)} ${BUILD} ${m}`); tapLog=tapLog.slice(-25); };
 let tab="today", cat="Shakes & pouches", addMeal=mealNow(), estMeal=mealNow(), extraType="Core";
 
@@ -5783,10 +5783,27 @@ function tuStart(b){
   const r=effReadiness(d); if(r) ns.ready={zone:r.zone,why:r.why.length?r.why:r.plus,cut:0}; ns.pre=nigglesFor(histDay(d)).map(x=>({...x}));
   lifts[ns.id]=ns; liftActive=ns.id; liftDateSel=null; tu.open=false; saveLift(); renderLift(); try{ window.scrollTo(0,0); }catch{}
 }
+function topupDoneRow(ss){ // today's top-up is finished: keep it in the list (like "done this week" on Days 1–4) instead of dropping the row
+  const open=tu.open, n=ss.reduce((a,s)=>a+(s.ex||[]).reduce((b,e)=>b+(e.log||[]).filter(x=>x.done).length,0),0);
+  const btn=h("div",{style:"display:flex;gap:6px"},
+    h("button",{type:"button",class:"btn alt",style:"text-align:left;display:flex;justify-content:space-between;gap:8px",on:{click:()=>{ tu.open=!open; renderLift(); }}},
+      h("span",{text:"Top-up session"}),h("span",{class:"num",style:"opacity:.8",text:`done today · ${n} set${n===1?"":"s"}`})),
+    h("button",{type:"button",class:"btn alt sm",style:"flex:0 0 auto","aria-expanded":String(open),"aria-label":`${open?"Hide":"View"} today's top-up`,text:open?"Hide":"View",on:{click:()=>{ tu.open=!open; renderLift(); }}}));
+  if(!open) return h("div",{class:"stack",id:"tuRow",style:"gap:6px"},btn);
+  const setsTxt=log=>{ const out=[]; for(const x of log.filter(x=>x.done)){ const t=`${x.kg?`${+x.kg}×`:""}${x.reps}${x.drop?" drop":""}`, l=out.at(-1); if(l&&l.t===t) l.n++; else out.push({t,n:1}); } return out.map(o=>o.n>1?`${o.t} ×${o.n}`:o.t).join(", "); };
+  return h("div",{class:"stack",id:"tuRow",style:"gap:6px"},btn,...ss.map(s=>{ const ex=(s.ex||[]).filter(e=>(e.log||[]).some(x=>x.done)), skipped=((s.skip&&s.skip.ex)||[]);
+    return h("div",{class:"card stack",style:"gap:8px;margin:0"},
+      h("div",{style:"display:flex;justify-content:space-between;align-items:baseline;gap:8px"},h("strong",{text:`${s.name}${s.end&&s.start?` · ${Math.round(liftMs({...s,paused:s.end})/60000)} min`:""}`}),h("button",{type:"button",class:"btn alt sm",text:"Edit",on:{click:()=>editLift(s.id)}})),
+      ex.length? h("div",{class:"list"},...ex.map(e=>h("div",{class:"row",style:"padding:7px 12px"},h("div",{class:"nm"},h("div",{style:"font-size:14px",text:e.name}),h("small",{class:"num",text:setsTxt(e.log)}))))) : h("span",{class:"note",text:"No sets logged."}),
+      skipped.length? h("span",{class:"note",text:`Skipped: ${skipped.join(", ")}.`}) : null,
+      h("span",{class:"note",text:"These sets count toward this week's targets."})); }));
+}
 function topupRow(ld){
-  const d=iso(new Date()); if(ld!==d||!tuEligible(d)) return null;
+  const d=iso(new Date()); if(ld!==d) return null;
+  const tuToday=Object.values(lifts).filter(s=>s.date===d&&isTopup(s));
+  if(tuToday.length) return tuToday.every(s=>s.status==="done")? topupDoneRow(tuToday.sort((a,b)=>(a.start||0)-(b.start||0))) : null;
+  if(!tuEligible(d)) return null;
   const doneToday=Object.values(lifts).some(s=>s.date===d&&s.status==="done"&&/^d\d$|^combo$/.test(s.day||""));
-  if(Object.values(lifts).some(s=>s.date===d&&isTopup(s))) return null;
   let b=null; try{ b=tuBuild(d,tu.min,tu.spare); }catch(e){ diag("topup",String(e&&e.message||e)); return null; }
   const wd=(week&&week.done)||{}, all4=!!wd.d4, open=tu.open;
   const nEx=b.ordered.length;
