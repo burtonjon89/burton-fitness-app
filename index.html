@@ -1057,7 +1057,7 @@ const dirtyDays = new Set(); let weekDirty = null; // local edits this session w
 let reviews = [];
 let week = {start:weekStart(date),done:{},extras:[]};
 const busyTick=new Set();
-const BUILD="v161"; if(window.P87_CONFIG) window.P87_CONFIG.version=BUILD; // the update bar compares version.json with this, so BUILD is the one place to bump
+const BUILD="v162"; if(window.P87_CONFIG) window.P87_CONFIG.version=BUILD; // the update bar compares version.json with this, so BUILD is the one place to bump
 let tapLog=[]; const logTap=(m)=>{ tapLog.push(`${new Date().toISOString().slice(11,23)} ${BUILD} ${m}`); tapLog=tapLog.slice(-25); };
 let tab="today", cat="Shakes & pouches", addMeal=mealNow(), estMeal=mealNow(), extraType="Core";
 
@@ -1601,7 +1601,18 @@ const sheet = (kids, onClose) => { const ov=h("div",{class:"v9ov",on:{click:ev=>
 let gmState = LS.get("gmState") || null; // {connected, last}
 async function gmCall(body){ const sb=window.P87_SB; if(!sb) throw new Error("Garmin sync works in the phone app");
   const {data,error}=await sb.functions.invoke("fit-garmin",{body});
-  if(error){ let msg=error.message; try{ const j=await error.context.json(); msg=j.error||msg; }catch{} throw new Error(msg); } return data; }
+  if(error){ let msg=error.message, code=""; try{ const j=await error.context.json(); msg=j.error||msg; code=j.code||""; }catch{} throw Object.assign(new Error(msg),{code}); } return data; }
+// Since Dec 2026 Garmin won't hand tokens to cloud servers, but does to a phone: so the phone fetches one with the key kept on this device and passes it on
+const GM_TOKEN_URL="https://personal.connectapi.garmin.com/personalapitoken-service/personal-api/personal-api-key/token";
+async function gmPhoneToken(key){ key=key||LS.get("gmKey"); if(!key) throw Object.assign(new Error("Reconnect Garmin once (Disconnect, then paste your key) so this phone can sign in to Garmin itself."),{code:"no_key"});
+  let r; try{ r=await fetch(GM_TOKEN_URL,{method:"POST",headers:{Accept:"*/*",Authorization:"ApiKey "+key}}); }
+  catch(e){ diag("garmin","phone token blocked: "+(e&&e.message||e)); throw new Error("Garmin won't let the app sign in from this phone either (blocked by the browser)."); }
+  const t=(await r.text()).trim(); if(!r.ok){ diag("garmin","phone token "+r.status); throw new Error(`Garmin refused the key from this phone too (${r.status}). Check it hasn't expired in Garmin Connect.`); }
+  return t; }
+async function gmSyncCall(body){ // the sync call, with one retry after the phone fetches a token
+  try{ return await gmCall(body); }
+  catch(e){ if(e.code!=="garmin_busy"&&e.code!=="key_rejected") throw e;
+    const tok=await gmPhoneToken(); await gmCall({action:"token",token:tok}); return await gmCall(body); } }
 let gmBusy=false, gmErr=LS.get("gmErr")||"";
 const GM_TYPE = t => /tennis|padel|pickleball|squash|badminton/.test(t)? "Tennis" : /strength|weight|indoor_cardio|hiit/.test(t)? "Weights" : /walk|hik/.test(t)? "Walk" : "Other";
 const GM_ICON = {Tennis:"🎾",Weights:"🏋️",Walk:"🚶",Other:"⚡"};
@@ -1632,7 +1643,7 @@ async function gmSync(force){
   if(!force&&Date.now()-last<15*60e3) return;
   gmBusy=true; try{ renderGmCard(); }catch{}
   try{ const to=iso(new Date()), from=last? dayOff(to,-2) : dayOff(to,-13);
-    const r=await gmCall({action:"sync",from,to}); let n=0;
+    const r=await gmSyncCall({action:"sync",from,to}); let n=0;
     for(const [d,g] of Object.entries(r.days||{})){ const acts=(r.activities||[]).filter(a=>a.date===d); if(!Object.keys(g).length&&!acts.length) continue;
       if(d===date){ const c=gmApplyTo(day,g,acts); let s2=0; if(d===iso(new Date())&&g.steps&&day.stepsSrc==="Garmin"){ day.stepsAt=Date.now(); s2=1; } if(c||s2){ n+=c; saveDay(); } continue; }
       const obj=history[d]? JSON.parse(JSON.stringify(history[d])) : {food:[],ex:[],steps:0,water:0}; const c=gmApplyTo(obj,g,acts);
@@ -1691,7 +1702,7 @@ async function gmFill(from){ // fetch Garmin history a month at a time (the serv
   if(gmBusy) return; const to=iso(new Date()); gmBusy=true; let days=0, acts=0, stopped=null; const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   try{ for(let a=from; a<=to; a=dayOff(a,30)){ const b=dayOff(a,29)<to? dayOff(a,29) : to;
       gmFillMsg=`Filling in… ${parseIso(a).toLocaleDateString("en-AU",{month:"short"})}`; try{ renderGmSet(); }catch{}
-      const r=await gmCall({action:"sync",from:a,to:b});
+      const r=await gmSyncCall({action:"sync",from:a,to:b});
       if((r.errors||[]).some(e=>/ 429$/.test(e))){ stopped=a; break; } // Garmin said slow down: nothing from this month is trustworthy
       for(const [d,g] of Object.entries(r.days||{})){ const ac=(r.activities||[]).filter(x=>x.date===d); if(!Object.keys(g).length&&!ac.length) continue;
         if(d===date){ if(gmApplyTo(day,g,ac)) saveDay(); continue; }
@@ -1708,11 +1719,12 @@ function renderGmSet(){ const el=$("gmSet"); if(!el) return; if(!SA){ el.hidden=
     h("div",{class:"row",style:"gap:8px;flex-wrap:wrap"},h("button",{type:"button",class:"btn sm",text:gmBusy?"Syncing…":"Sync now",on:{click:()=>gmSync(true)}}),
       h("button",{type:"button",class:"btn alt sm",text:"Fill in the last 4 weeks",...(gmBusy?{disabled:""}:{}),on:{click:()=>gmFill(dayOff(iso(new Date()),-27))}}),
       h("button",{type:"button",class:"btn alt sm",text:gmFillMsg||(gmResumeFrom()&&gmResumeFrom()>gmHistFrom()?`Carry on from ${short(gmResumeFrom())}`:`Fill in since ${short(gmHistFrom())}`),...(gmBusy?{disabled:""}:{}),on:{click:()=>gmFill(gmResumeFrom()||gmHistFrom())}}),
-      h("button",{type:"button",class:"btn alt sm",text:"Disconnect",on:{click:async()=>{ try{ await gmCall({action:"disconnect"}); }catch{} gmState={connected:false}; LS.set("gmState",gmState); renderGmSet(); renderGmCard(); toast("Garmin disconnected"); }}})));
+      h("button",{type:"button",class:"btn alt sm",text:"Disconnect",on:{click:async()=>{ try{ await gmCall({action:"disconnect"}); }catch{} LS.set("gmKey",""); gmState={connected:false}; LS.set("gmState",gmState); renderGmSet(); renderGmCard(); toast("Garmin disconnected"); }}})));
     return; }
   const inp=h("input",{type:"password",placeholder:"Paste your Garmin Personal API key",autocomplete:"off"});
   const btn=h("button",{type:"button",class:"btn sm",text:"Connect",on:{click:async()=>{ const k=inp.value.trim(); if(!k){ inp.focus(); return; } btn.disabled=true; btn.textContent="Checking…";
-    try{ await gmCall({action:"connect",key:k}); gmState={connected:true,last:0}; LS.set("gmState",gmState); toast("Garmin connected. Fetching the last 2 weeks…"); renderGmSet(); gmSync(true); }
+    try{ let tok=""; try{ tok=await gmPhoneToken(k); }catch(e){ diag("garmin","connect phone token: "+e.message); }
+      await gmCall({action:"connect",key:k,...(tok?{token:tok}:{})}); LS.set("gmKey",k); gmState={connected:true,last:0}; LS.set("gmState",gmState); toast("Garmin connected. Fetching the last 2 weeks…"); renderGmSet(); gmSync(true); }
     catch(e){ toast("Garmin: "+e.message); btn.disabled=false; btn.textContent="Connect"; } }}});
   el.replaceChildren(h("strong",{text:"Connect Garmin"}),
     h("ol",{class:"note",style:"margin:0;padding-left:18px"},h("li",{},"On a computer, sign in at connect.garmin.com."),h("li",{},"Open Settings, then Personal API Key, and tap Create Key. Pick the longest expiry."),h("li",{},"Copy the key and paste it here. It's stored on the server, never on this phone.")),
