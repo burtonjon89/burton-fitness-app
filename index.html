@@ -1074,7 +1074,7 @@ const dirtyDays = new Set(); let weekDirty = null; // local edits this session w
 let reviews = [];
 let week = {start:weekStart(date),done:{},extras:[]};
 const busyTick=new Set();
-const BUILD="v164"; if(window.P87_CONFIG) window.P87_CONFIG.version=BUILD; // the update bar compares version.json with this, so BUILD is the one place to bump
+const BUILD="v165"; if(window.P87_CONFIG) window.P87_CONFIG.version=BUILD; // the update bar compares version.json with this, so BUILD is the one place to bump
 let tapLog=[]; const logTap=(m)=>{ tapLog.push(`${new Date().toISOString().slice(11,23)} ${BUILD} ${m}`); tapLog=tapLog.slice(-25); };
 let tab="today", cat="Shakes & pouches", addMeal=mealNow(), estMeal=mealNow(), extraType="Core";
 
@@ -5562,7 +5562,7 @@ function plateauCard(){
   let A=[]; try{ A=plateauList(); }catch{ return null; } if(!A.length) return null;
   const L=A.filter(x=>!x.kept), K=A.filter(x=>x.kept);
   if(!L.length) return h("div",{class:"note",style:"font-size:13px",text:`Keeping as is: ${K.map(x=>x.name).join(", ")}. Each one comes back here if it stalls 3 more good sessions.`});
-  const today=iso(new Date()); const m=T.maint&&T.maint.from&&T.maint.to>=today&&(parseIso(T.maint.from)-parseIso(today))/864e5<=21;
+  const today=iso(new Date()); const m=T.maint&&T.maint.from&&T.maint.train!==false&&T.maint.to>=today&&(parseIso(T.maint.from)-parseIso(today))/864e5<=21, np=T.nextPlan&&T.nextPlan.from&&T.nextPlan.from>today? T.nextPlan.from : null;
   const nSwap=L.filter(x=>x.swap).length;
   const row=x=>{ const k=exKey(x.name), pk=stallPick&&stallPick.k===k? stallPick.alt : null;
     const days=x.days.map(d=>d.toUpperCase()).join(", ");
@@ -5581,6 +5581,7 @@ function plateauCard(){
   return h("details",{class:"nudge warn",style:"font-size:13px;display:block",open:true},
     h("summary",{style:"cursor:pointer"},h("strong",{text:`Stalled lifts: ${L.length}`}),nSwap?` · ${nSwap} ready for a swap`:"",` · ${L.map(x=>x.name).slice(0,3).join(", ")}${L.length>3?"…":""}`),
     h("div",{class:"stack",style:"gap:0;margin-top:6px"},...L.map(row),
+      np? h("div",{class:"note",style:"padding-top:8px",text:`Your new plan starts ${short(np)}, and replaces the current plan, so a swap made now won't carry over. Hold off until it starts.`}) :
       m? h("div",{class:"note",style:"padding-top:8px",text:`Your lighter week starts ${short(T.maint.from)}. A swap changes your plan from the next session you start, so you can swap now or wait for the new block in January.${L.length>=3?` With ${L.length} lifts stuck, that week is also a reset: they often move again straight after.`:""}`}) : null,
       K.length? h("div",{class:"note",style:"padding-top:8px",text:`Keeping as is: ${K.map(x=>x.name).join(", ")}.`}) : null,
       h("div",{class:"note",style:"padding-top:8px",text:"Judged on your best set's estimated max, so extra reps count as progress. Warm-ups and drop sets don't count, and red days, sessions marked too much or low energy, travel and the lighter week are left out. Main lifts get a swap after 3 sessions without a new best; accessories try a new rep range first."})));
