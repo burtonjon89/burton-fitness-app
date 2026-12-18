@@ -1057,7 +1057,7 @@ const dirtyDays = new Set(); let weekDirty = null; // local edits this session w
 let reviews = [];
 let week = {start:weekStart(date),done:{},extras:[]};
 const busyTick=new Set();
-const BUILD="v158"; if(window.P87_CONFIG) window.P87_CONFIG.version=BUILD; // the update bar compares version.json with this, so BUILD is the one place to bump
+const BUILD="v159"; if(window.P87_CONFIG) window.P87_CONFIG.version=BUILD; // the update bar compares version.json with this, so BUILD is the one place to bump
 let tapLog=[]; const logTap=(m)=>{ tapLog.push(`${new Date().toISOString().slice(11,23)} ${BUILD} ${m}`); tapLog=tapLog.slice(-25); };
 let tab="today", cat="Shakes & pouches", addMeal=mealNow(), estMeal=mealNow(), extraType="Core";
 
@@ -3666,7 +3666,10 @@ function renderLift(){ try{ syncVol(); }catch{}
       s.editing? h("div",{class:"nudge info",style:"font-size:13px"},h("span",{text:"Editing a saved workout. Change weights or reps, untick sets you didn't do, or add sets, then tap Save changes. Cancel edit leaves it exactly as it was."})) : null,
       s.editing? null : readyBanner(s), s.editing? null : soreBanner(s), s.editing? null : timeBanner(s),
       (()=>{ const nu=!s.past&&nextUp(s); return nu? h("div",{class:"note",style:"font-size:13px;color:var(--ink)"},h("strong",{text:"Next: "}),nu.txt+(nu.say?` · ${nu.say}`:"")) : null; })(),
-      (s.pre&&s.pre.length)? h("div",{class:"note",text:"Today: "+s.pre.map(n=>`${n.area.toLowerCase()} (${LEVELS[n.level].toLowerCase()})`).join(", ")}) : null,
+      s.editing? ((s.pre&&s.pre.length)? h("div",{class:"note",text:"Today: "+s.pre.map(n=>`${n.area.toLowerCase()} (${LEVELS[n.level].toLowerCase()})`).join(", ")}) : null) :
+      h("div",{style:"display:flex;align-items:center;justify-content:space-between;gap:8px"},
+        h("span",{class:"note",text:(s.pre&&s.pre.length)? "Sore today: "+s.pre.map(n=>`${n.area.toLowerCase()} (${LEVELS[n.level].toLowerCase()})`).join(", ") : "Nothing sore logged"}),
+        h("button",{type:"button",class:"btn alt sm",style:"flex:0 0 auto;padding:4px 10px;font-size:12.5px","aria-expanded":String(midNiggle===s.id),text:midNiggle===s.id? "Close" : (s.pre&&s.pre.length)? "Update" : "+ Niggle",on:{click:()=>{ midNiggle= midNiggle===s.id? null : s.id; renderLift(); if(midNiggle) setTimeout(()=>{ try{ $("midNiggle").scrollIntoView({block:"nearest",behavior:"smooth"}); }catch{} },50); }}})),
       (s.pre&&s.pre.some(n=>n.level>=2))? h("button",{type:"button",id:"adaptBtn",class:"btn alt sm",style:"align-self:flex-start",text:"Adapt today's session with Claude",on:{click:()=>adaptWithClaude(s)}}) : null,
       h("div",{id:"adaptOut"}),
       s.editing? h("div",{class:"grid2"},h("button",{type:"button",class:"btn",text:"Save changes",on:{click:finishLift}}),h("button",{type:"button",class:"btn alt",text:"Cancel edit",on:{click:()=>cancelEdit(s)}})) :
@@ -3676,6 +3679,7 @@ function renderLift(){ try{ syncVol(); }catch{}
         h("button",{type:"button",id:"pauseBtn",class:"btn alt","aria-label":"Pause workout",title:"Pause workout",style:"padding-left:14px;padding-right:14px",text:"❚❚ Pause",on:{click:()=>pauseLift(s)}}),
         h("button",{type:"button",class:"btn alt",text:"Discard",on:{click:()=>{ confirmRow.hidden=false; }}})),
       confirmRow, h("div",{id:"finishAsk",class:"nudge warn stack",style:"gap:6px;font-size:13px",hidden:""})),
+    (()=>{ const c=midNiggleCard(s); return c? h("div",{id:"midNiggle"},c) : null; })(),
     s.editing? null : topupBanner(s),
     s.editing? null : makeupCard(s),
     ...cards,
@@ -6256,9 +6260,10 @@ function niggleText(days){
   return lines.length? `Soreness/niggles logged: ${lines.join("; ")}.` : "No soreness or niggles logged.";
 }
 // one-tap picker; onDone(list) with [] meaning "all good"
-function nigglePicker(title, onDone){
+function nigglePicker(title, onDone, opts){
   const ask=timeAsk; timeAsk=null; let tm="full"; // time question only before a workout started today
-  const sel=new Map(); let note="";
+  const mid=!!(opts&&opts.mid), init=(opts&&opts.init)||[]; // mid: changing a started workout's list, pre-ticked with what's already logged
+  const sel=new Map(init.map(n=>[n.area,n.level||1])); let note=(init.find(n=>n.note)||{}).note||"";
   const box=h("div",{class:"card stack"});
   // time section is built once and updated in place, so typing in the minutes box never loses focus
   let tsec=null;
@@ -6288,8 +6293,10 @@ function nigglePicker(title, onDone){
       // one clear action: logging what's tapped is the default; the other button never silently drops a selection
       sel.size? h("div",{class:"grid2"},
         h("button",{type:"button",class:"btn alt",text:"Clear",on:{click:()=>{ sel.clear(); note=""; draw(); }}}),
-        h("button",{type:"button",class:"btn",text:ask?`Log ${sel.size} and start`:`Log ${sel.size}`,on:{click:()=>onDone([...sel.entries()].map(([area,level])=>({area,level,kind:(NIGGLE_AREAS.find(x=>x[0]===area)||[])[1]||"muscle",...(note.trim()?{note:note.trim()}:{}),t:Date.now()})),tm)}}))
-      : h("button",{type:"button",class:"btn",text:ask?"Nothing sore · start workout":"Nothing to log",on:{click:()=>onDone([],tm)}}));
+        h("button",{type:"button",class:"btn",text:ask?`Log ${sel.size} and start`:mid?"Save for this workout":`Log ${sel.size}`,on:{click:()=>onDone([...sel.entries()].map(([area,level])=>({area,level,kind:(NIGGLE_AREAS.find(x=>x[0]===area)||[])[1]||"muscle",...(note.trim()?{note:note.trim()}:{}),t:Date.now()})),tm)}}))
+      : mid? (init.length? h("button",{type:"button",class:"btn",text:"Nothing sore now",on:{click:()=>onDone([],tm)}}) : null)
+      : h("button",{type:"button",class:"btn",text:ask?"Nothing sore · start workout":"Nothing to log",on:{click:()=>onDone([],tm)}}),
+      mid? h("button",{type:"button",class:"btn alt sm",style:"align-self:flex-start",text:"Cancel",on:{click:()=>opts.cancel&&opts.cancel()}}) : null);
   };
   draw(); return box;
 }
@@ -6312,6 +6319,7 @@ function adjustFor(e, pre){
   return out;
 }
 function adjustBlock(s, e, ei){
+  if(e.log.length&&e.log.every(x=>x.done)) return null; // finished exercises need no advice (matters once a niggle is added mid-workout)
   const adj=adjustFor(e, s.pre); if(!adj.length) return null;
   const worst=adj.reduce((a,b)=>b.n.level>a.n.level?b:a);
   const btns=[];
@@ -6344,6 +6352,23 @@ async function adaptWithClaude(s){
 function openNigglePicker(d, ctx, title){
   const slot=$("niggleSlot"); slot.replaceChildren(nigglePicker(title, async list=>{ slot.replaceChildren(); if(list.length){ await saveNiggles(d,list,ctx); toast("Noted"); renderToday(); } }));
   try{ slot.scrollIntoView({block:"nearest"}); }catch{}
+}
+
+/* forgot the pre-workout check-in, or something flared up mid-session: change the started workout's list (s.pre) in place.
+   Per-exercise advice, the Claude adapt button and the bonus-set rule all read s.pre, so they follow on the next render.
+   New or changed areas also go on the day's log, so readiness and the coach see them; unticking only clears them from this workout. */
+let midNiggle=null; // id of the session whose soreness editor is open
+function midNiggleCard(s){
+  if(midNiggle!==s.id||s.editing) return null;
+  const old=s.pre||[];
+  return nigglePicker(`Soreness or a niggle during ${s.name}? Tick what's sore now; untick anything that's eased.`, async list=>{
+    midNiggle=null;
+    const fresh=list.filter(n=>{ const o=old.find(x=>x.area===n.area); return !o||o.level!==n.level||(n.note||"")!==(o.note||""); });
+    s.pre=list.map(n=>{ const o=old.find(x=>x.area===n.area); return o&&o.level===n.level&&(n.note||"")===(o.note||"")? o : {...n,mid:true}; });
+    saveLift(); renderLift();
+    if(fresh.length){ try{ await saveNiggles(s.date,fresh,`${s.name} (during)`); }catch{} }
+    toast(list.length? (fresh.length? "Noted: advice updated below" : "Updated") : "Cleared for this workout");
+  }, {mid:true, init:old, cancel:()=>{ midNiggle=null; renderLift(); }});
 }
 
 // ---------- body composition from the tape ----------
