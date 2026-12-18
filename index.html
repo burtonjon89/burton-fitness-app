@@ -886,7 +886,24 @@ function hotelPick(d){
 const travelDaysIn = ws => { let n=0; for(let i=0;i<7;i++){ const d=parseIso(ws); d.setDate(d.getDate()+i); if(isTravel(iso(d))) n++; } return n; };
 const EXTRAS = ["Core","Calves","Incline walk","Rowing","Arms","Stretching","Other"];
 const WHO=()=>(T&&T.name)||"the user", ABOUT=()=>(T&&T.about)||"an adult";
-const DEFAULT_T = {name:"",about:"",favs:[],hiDays:[],logOk:[],goalAck:[],bg:null,health:null,treatK:250,pMin:170,pMax:180,kMin:2000,kMax:2200,steps:12000,water:2000,fib:35,na:2300,sf:20,hs1:0,height:177,goal:92,goalBy:"2026-12-31",goal2:87,goal2By:"2027-02-28",waist1:97,waist2:89,gap1:15,gap2:20,start:"2026-10-11",trips:[],actions:[],appts:[],maint:null,block:null,nextPlan:null,lightWk:null,tennisX:{},gymDays:{},recAdj:{},prio:null,volAdj:{},volWk:null,volLog:[],fwd:{},ckNotes:{}};
+/* Upper / lower week (from T.ulFrom, a Monday): Day 1 light lower + pull (tennis Monday), Day 2 upper chest-led, Day 3 main lower,
+   Day 4 upper back-led; all four are main sessions. Before that date the old 3 + optional bonus layout applies, so past weeks read as they were. */
+const PLAN_UL={d1:{name:"Day 1 · Lower A + pull",hint:"Monday · light legs before tennis, then back, shoulders, arms and core",min:55},
+  d2:{name:"Day 2 · Upper A, chest-led",hint:"Tuesday · heavy incline press, lats, chest, arms",min:55},
+  d3:{name:"Day 3 · Lower B",hint:"Wednesday · main leg day, two days before tennis",min:55},
+  d4:{name:"Day 4 · Upper B, back-led",hint:"Thursday · heavy row, upper chest, arms · fine the day before tennis",min:55}};
+function isUL(d){ try{ const f=T&&(T.ulFrom||(T.nextPlan&&T.nextPlan.ulFrom)); return !!(f&&(d||iso(new Date()))>=f); }catch{ return false; } }
+const mainIds = d => isUL(d)? ["d1","d2","d3","d4"] : ["d1","d2","d3"];
+const legIds = d => isUL(d)? ["d1","d3"] : ["d2"];      // sessions that train legs
+const heavyLegId = d => isUL(d)? "d3" : "d2";            // the hungriest, hardest leg session
+const pressIds = d => isUL(d)? ["d2","d4"] : ["d3"];    // heavy chest / triceps sessions: never on a tennis day at home
+const mainDow = d => isUL(d)? {d1:0,d2:1,d3:2,d4:3} : {d1:0,d2:1,d3:2}; // recommended days (0 = Monday)
+const standFor = d => isUL(d)? {h1:"d2",h2:"d3",h3:"d4"} : {h1:"d3",h2:"d2",h3:"d1"}; // the main session a hotel session stands in for
+const dayShort = d => isUL(d)? {d1:"Lower",d2:"Upper",d3:"Lower",d4:"Upper"} : {d1:"Upper",d2:"Lower",d3:"Full",d4:"Bonus"};
+for(const p of PLAN){ const old={name:p.name,hint:p.hint,min:p.min,opt:!!p.opt}; if(!PLAN_UL[p.id]) continue; const u=PLAN_UL[p.id];
+  for(const f of ["name","hint","min"]) Object.defineProperty(p,f,{get:()=>isUL()? u[f] : old[f],set:v=>{ old[f]=v; },enumerable:true,configurable:true});
+  Object.defineProperty(p,"opt",{get:()=>isUL()? false : old.opt,enumerable:true,configurable:true}); }
+const DEFAULT_T = {name:"",about:"",favs:[],hiDays:[],logOk:[],goalAck:[],bg:null,health:null,treatK:250,pMin:170,pMax:180,kMin:2000,kMax:2200,steps:12000,water:2000,fib:35,na:2300,sf:20,hs1:0,height:177,goal:92,goalBy:"2026-12-31",goal2:87,goal2By:"2027-02-28",waist1:97,waist2:89,gap1:15,gap2:20,start:"2026-10-11",trips:[],actions:[],appts:[],maint:null,block:null,nextPlan:null,ulFrom:null,lightWk:null,tennisX:{},gymDays:{},recAdj:{},prio:null,volAdj:{},volWk:null,volLog:[],fwd:{},ckNotes:{}};
 let T = {...DEFAULT_T};
 // fibre and salt heuristics for instant nudges
 const FIBRE = /berr|kiwi|banana|apple|pear|orange|fruit|salad|veg|broccol|spinach|kale|tomato|cucumber|lentil|chickpea|bean|sweet potato|potato|oat|wholemeal|wholegrain|rye|linseed|quinoa|edamame|hommus|avo|corn|mushroom|capsicum|fattoush|tabouli|carrot|pumpkin|zucchini|chia|bolognese|lasagna/i;
@@ -1057,7 +1074,7 @@ const dirtyDays = new Set(); let weekDirty = null; // local edits this session w
 let reviews = [];
 let week = {start:weekStart(date),done:{},extras:[]};
 const busyTick=new Set();
-const BUILD="v163"; if(window.P87_CONFIG) window.P87_CONFIG.version=BUILD; // the update bar compares version.json with this, so BUILD is the one place to bump
+const BUILD="v164"; if(window.P87_CONFIG) window.P87_CONFIG.version=BUILD; // the update bar compares version.json with this, so BUILD is the one place to bump
 let tapLog=[]; const logTap=(m)=>{ tapLog.push(`${new Date().toISOString().slice(11,23)} ${BUILD} ${m}`); tapLog=tapLog.slice(-25); };
 let tab="today", cat="Shakes & pouches", addMeal=mealNow(), estMeal=mealNow(), extraType="Core";
 
@@ -2492,14 +2509,14 @@ function tomorrowPlan(){
   let id= p? p.id : null;
   // a picked gym day with no main session left: Day 4 if it's still open this week, else a Top-up (extras) session
   if(!id&&wp&&wp.picks&&wp.picks.includes(k)&&!trainAway(k)){ const wd= weekStart(k)===weekStart(iso(new Date()))? {...fwdDone(wp.ws),...((week&&week.done)||{})} : fwdDone(wp.ws);
-    id= !wd.d4? "d4" : ["d1","d2","d3"].every(x=>wd[x])? "topup" : null; }
+    id= !isUL(k)&&!wd.d4? "d4" : mainIds(k).every(x=>wd[x])? "topup" : null; }
   let tn=false; try{ tn=tennisDay(k); }catch{}
   // when he usually starts lifting: middle of his last 8 main sessions
   const hrs=Object.values(lifts).filter(s=>s&&s.status==="done"&&s.start&&/^d\d/.test(s.day||"")).sort((a,b)=>b.start-a.start).slice(0,8).map(s=>{ const d=new Date(s.start); return d.getHours()+d.getMinutes()/60; }).sort((a,b)=>a-b);
   return {k,id,hotel:!!(p&&p.hotel),tennis:tn,away:isTravel(k),maint:isMaint(k),liftHr: hrs.length>=3? hrs[hrs.length>>1] : null};
 }
 const hrTxt = x => { const hh=Math.floor(x), m=Math.round((x-hh)*4)*15; const d=new Date(2000,0,1,hh+(m===60?1:0),m%60); return d.toLocaleTimeString("en-AU",{hour:"numeric",minute:m%60?"2-digit":undefined}).replace(/\s/g,"").toLowerCase(); };
-function tomorrowTxt(tm){ const parts=[]; if(tm.id) parts.push(tm.hotel? `${pShort(tm.id)} as a hotel session` : pName(tm.id)); if(tm.tennis) parts.push("tennis"); return parts.length? parts.join(" + ") : (tm.away? "travel, no training planned" : "rest day"); }
+function tomorrowTxt(tm){ const parts=[]; if(tm.id) parts.push(tm.hotel? `${pShort(tm.id)} as a hotel session` : pName(tm.id,tm.k)); if(tm.tennis) parts.push("tennis"); return parts.length? parts.join(" + ") : (tm.away? "travel, no training planned" : "rest day"); }
 /* carb-led refuel options from foods he actually eats: not protein-led, not treats */
 function carbOptions(cap){
   const pool=[...usualItems(),...custom].filter(f=>f&&f.name&&f.src!=="Placeholder"&&(+f.k||0)>=60&&(+f.k||0)<=cap+40&&(+f.p||0)/(+f.k||1)<0.09&&!isTreat(f.name)&&!/coffee|piccolo|latte|flat white|powerade|water|tea\b|sauce|oil|butter|chips|fries/i.test(f.name));
@@ -2510,10 +2527,10 @@ function tomorrowBlock(tm, ld, t, roomK, late){
   const lbl=tomorrowTxt(tm);
   if(lift||tm.tennis){
     if(!dinner&&!late) lines.push(`Make dinner the carb meal: a fist or two of rice, pasta or potato with your protein. Same calories, just more of them from carbs.`);
-    else if(roomK>=150) lines.push(ld.big? `Tonight's refuel snack also tops up ${lift&&tm.id==="d2"?"your legs":"your muscles"} for it, so it's doing two jobs.` : `If you have a snack tonight, make it carbs (toast, fruit, a crumpet): it's stored as fuel for tomorrow.`);
+    else if(roomK>=150) lines.push(ld.big? `Tonight's refuel snack also tops up ${lift&&legIds(tm.k).includes(tm.id)?"your legs":"your muscles"} for it, so it's doing two jobs.` : `If you have a snack tonight, make it carbs (toast, fruit, a crumpet): it's stored as fuel for tomorrow.`);
     if(lift){ const h=tm.liftHr;
       lines.push(h!=null? `You usually start around ${hrTxt(h)}, so eat breakfast by about ${hrTxt(Math.max(6,h-1.5))}: 30–40g protein plus carbs (eggs on toast, oats with a scoop of whey).` : `Breakfast 1–2 hours before: 30–40g protein plus carbs (eggs on toast, oats with a scoop of whey).`);
-      if(tm.id==="d2") lines.push(`Legs is your hungriest session: don't train it fasted, and have a shake or lunch within a couple of hours after.`);
+      if(tm.id===heavyLegId(tm.k)) lines.push(`Legs is your hungriest session: don't train it fasted, and have a shake or lunch within a couple of hours after.`);
       else lines.push(`Have a shake or a protein-led meal within a couple of hours after.`); }
     if(tm.tennis) lines.push(`For tennis: carbs at the meal before you play, 500ml of water (electrolytes if it's hot) before you go, and a bottle on court.`);
   } else if(tm.away) lines.push(`Pack a protein snack for the trip (a shake, protein bar or yoghurt) so travel doesn't cost you protein.`);
@@ -3590,7 +3607,7 @@ function renderLift(){ try{ syncVol(); }catch{}
         (()=>{ const di=h("input",{type:"date",id:"liftDate",value:liftDateSel||iso(new Date()),max:iso(new Date()),style:"width:auto;padding:5px 8px"}); di.addEventListener("change",()=>{ liftDateSel=di.value||null; renderLift(); }); return h("div",{class:"filelab",style:"gap:8px;flex-wrap:wrap"},h("span",{text:"Workout date"}),di,h("span",{class:"note",text:"change it to log a past session"})); })(),
         recentEditList(), readyToggle(), effortBlock(),
       h("button",{type:"button",class:"btn alt sm",style:"align-self:flex-start",text:"Log soreness or a niggle",on:{click:()=>openNigglePicker(iso(new Date()),"check-in","Anything sore or niggly?")}}),
-      T.nextPlan&&T.nextPlan.from? h("p",{class:"note",style:"margin:0;color:var(--protein)",text:`New plan starts ${parseIso(T.nextPlan.from).toLocaleDateString("en-AU",{weekday:"long",day:"numeric",month:"short"})}: upper, lower and full-body days so every muscle is trained twice a week. View shows this week's sessions until then.`}) : null,
+      T.nextPlan&&T.nextPlan.from? h("p",{class:"note",style:"margin:0;color:var(--protein)",text:`New plan starts ${parseIso(T.nextPlan.from).toLocaleDateString("en-AU",{weekday:"long",day:"numeric",month:"short"})}: ${T.nextPlan.ulFrom? "two upper and two lower days, Monday to Thursday, so every muscle is trained twice a week" : "upper, lower and full-body days so every muscle is trained twice a week"}. View shows this week's sessions until then.`}) : null,
       h("p",{class:"note",style:"margin:0",text:`Training block: week ${Math.min(blockWeek(),BLOCK_WEEKS)} of ${BLOCK_WEEKS}. ${blockWeek()>=BLOCK_WEEKS?"Your next weekly check-in refreshes the accessory exercises and sets a deload week.":`Main lifts stay put so they can progress; accessories get refreshed at the check-in around ${short(iso(new Date(parseIso(blockStart()).getTime()+BLOCK_WEEKS*6048e5)))}.`}`}),
         strengthMini())); if(startMore||liftDateSel) d.open=true; d.addEventListener("toggle",()=>{ startMore=d.open; }); return d; })()), quickCard());
     return;
@@ -4313,6 +4330,7 @@ let previewDay=null;
 // a plan scheduled to start on a date swaps in on first load on or after it, and starts a new training block
 function applyNextPlan(){ const np=T.nextPlan; if(!np||!np.from||!np.p||iso(new Date())<np.from) return false;
   for(const k of Object.keys(np.p)) if(typeof np.p[k]==="string") program[k]=np.p[k];
+  if(np.ulFrom&&!T.ulFrom) T.ulFrom=np.ulFrom;
   saveProgram(); T.block=np.from; T.nextPlan=null; writeTargets(); setTimeout(()=>toast("New training plan started: week 1 of a fresh block"),600); return true; }
 // read-only look at a day: each exercise with sets x reps and what the coach would pre-fill next time
 function dayPreview(p,key,d){
@@ -5224,9 +5242,7 @@ function readinessCard(){
 }
 
 // ---------- week plan: where each main session goes, at home or away ----------
-const MAIN_DOW={d1:0,d2:1,d3:2}; // recommended days when nothing else is known: Mon, Tue, Wed (0 = Monday)
-const STAND={h1:"d3",h2:"d2",h3:"d1"}; // the main session a hotel session stands in for
-const pName = id => id==="topup"? "Top-up session (extras)" : (PLAN.find(p=>p.id===id)||{name:id}).name;
+const pName = (id,d) => id==="topup"? "Top-up session (extras)" : d&&PLAN_UL[id]&&isUL(d)? PLAN_UL[id].name : (PLAN.find(p=>p.id===id)||{name:id}).name; // d: name as of that date (Sunday's "Tomorrow" in the new layout)
 const pShort = id => pName(id).split(" · ")[0];
 /* bring forward: "n:d1" is next week's Day 1 done early. It's ticked off next week (T.fwd), its sets count in the week they're done */
 function isNext(id){ return typeof id==="string"&&id.startsWith("n:"); }
@@ -5246,26 +5262,31 @@ function togglePick(ws,k){ let cur=gymPicks(ws); if(!cur){ const r=weekPlan(ws);
 function weekPlan(wsArg){
   const today=iso(new Date()), cw=weekStart(today), ws=wsArg||cw, future=ws>cw; if(ws<cw) return null;
   if(!future&&(week.start!==ws||!week._loaded)) return null;
-  const done= future? fwdDone(ws) : {...fwdDone(ws),...week.done}; const dow= future? -1 : (parseIso(today).getDay()+6)%7, we=dayOff(ws,6), defDay=id=>dayOff(ws,MAIN_DOW[id]);
-  let owed=["d1","d2","d3"].filter(id=>!done[id]); const covered=[];
+  const done= future? fwdDone(ws) : {...fwdDone(ws),...week.done}; const dow= future? -1 : (parseIso(today).getDay()+6)%7, we=dayOff(ws,6), MD=mainDow(ws), defDay=id=>dayOff(ws,MD[id]);
+  let owed=mainIds(ws).filter(id=>!done[id]); const covered=[];
   // away weeks: a hotel session (or a quick session done while away) stands in for one main session
   const cover=pref=>{ const pick= pref&&owed.includes(pref)? pref : owed.find(id=>trainAway(defDay(id))); if(pick){ owed=owed.filter(x=>x!==pick); covered.push(pick); } };
-  for(const hid of ["h1","h2","h3"]) if(done[hid]) cover(STAND[hid]);
+  for(const hid of ["h1","h2","h3"]) if(done[hid]) cover(standFor(ws)[hid]);
   for(const s of Object.values(lifts)) if(s.status==="done"&&s.day==="quick"&&s.date>=ws&&s.date<=we&&trainAway(s.date)) cover(null);
   const picks=gymPicks(ws), P= picks? new Set(picks) : null;
   const trainedOn=k=>Object.values(lifts).some(s=>s.date===k&&s.status==="done"&&s.day!=="recovery");
   // what counts as missed: a chosen gym day that passed without a session; with no picks, a session whose usual day has passed
   const missedDays= P? picks.filter(k=>k<today&&k>=ws&&!trainedOn(k)) : [];
-  const missed= future? [] : P? (missedDays.length? [...owed] : []) : owed.filter(id=>MAIN_DOW[id]<dow);
+  const missed= future? [] : P? (missedDays.length? [...owed] : []) : owed.filter(id=>MD[id]<dow);
   // an away day he's taken out of his picks stays a rest day: no hotel session pencilled back onto it
   const days=[]; for(let i=Math.max(0,dow);i<7;i++){ const k=dayOff(ws,i); if(i===dow&&trainedOn(k)) continue; if(P&&!P.has(k)&&trainAway(k)) continue; days.push(k); }
-  // tennis rules at home: chest-led full body not on a tennis day (the day before is fine for chest and triceps). Away days take a hotel session.
-  const ok=(id,k)=>{ if(trainAway(k)) return true; if(id==="d3") return !tennisDay(k); return true; };
+  // tennis rules at home: the heavy chest / triceps sessions not on a tennis day (the day before is fine). Away days take a hotel session.
+  const PR=pressIds(ws), HL=heavyLegId(ws), UL=isUL(ws);
+  const ok=(id,k)=>{ if(trainAway(k)) return true; if(PR.includes(id)) return !tennisDay(k); return true; };
+  const gap=(a,b)=>Math.abs((parseIso(a)-parseIso(b))/864e5);
   let best=owed.map(()=>null), bestScore=-1e9;
   const rec=(i,asg)=>{
     if(i===owed.length){ let sc=0;
-      asg.forEach((k,j)=>{ if(!k) return; sc+=100; if(P){ if(P.has(k)) sc+=40; else if(trainAway(k)) sc-=20; /* a make-up suggestion goes to a home day, not an away day he didn't pick */ } else if(k===defDay(owed[j])) sc+=5; sc-=days.indexOf(k)*0.5; if(owed[j]==="d2"&&!trainAway(k)){ if(tennisDay(k)) sc-=3; else if(tennisDay(dayOff(k,1))) sc-=1; } });
-      const u=asg[owed.indexOf("d1")], f=asg[owed.indexOf("d3")]; if(u&&f&&Math.abs((parseIso(u)-parseIso(f))/864e5)<1.5) sc-=8;
+      asg.forEach((k,j)=>{ if(!k) return; sc+=100; if(P){ if(P.has(k)) sc+=40; else if(trainAway(k)) sc-=20; /* a make-up suggestion goes to a home day, not an away day he didn't pick */ } else if(k===defDay(owed[j])) sc+=5; sc-=days.indexOf(k)*0.5; if(owed[j]===HL&&!trainAway(k)){ if(tennisDay(k)) sc-=(UL?6:3); else if(tennisDay(dayOff(k,1))) sc-=(UL?2:1); } });
+      const at=id=>asg[owed.indexOf(id)];
+      if(UL){ /* the two lower days, and the two upper days, need a day between them */
+        for(const [a,b] of [["d1","d3"],["d2","d4"]]){ const x=at(a), y=at(b); if(x&&y&&gap(x,y)<1.5) sc-=8; } }
+      else { const u=at("d1"), f=at("d3"); if(u&&f&&gap(u,f)<1.5) sc-=8; }
       if(sc>bestScore){ bestScore=sc; best=[...asg]; } return; }
     for(const k of days) if(!asg.includes(k)&&ok(owed[i],k)){ asg.push(k); rec(i+1,asg); asg.pop(); }
     asg.push(null); rec(i+1,asg); asg.pop(); };
@@ -5279,7 +5300,7 @@ function weekPlan(wsArg){
 }
 function reschedCard(){
   const r=weekPlan(); if(!r||!r.missed.length||r.away||LS.get("reschedHide")===r.ws+r.missed.join("")+r.missedDays.join("")) return null;
-  const today=r.today, defDay=id=>dayOff(r.ws,MAIN_DOW[id]);
+  const today=r.today, MD=mainDow(r.ws), defDay=id=>dayOff(r.ws,MD[id]);
   const join=a=> a.length>2? a.slice(0,-1).join(", ")+" and "+a.at(-1) : a.join(" and ");
   const allAway= r.picks? r.missedDays.every(k=>trainAway(k)) : r.missed.every(id=>trainAway(defDay(id)));
   const lead= r.picks? `You'd planned the gym on ${join(r.missedDays.map(k=>parseIso(k).toLocaleDateString("en-AU",{weekday:"long"})))} and didn't train. Still open: ${join(r.owed.map(pShort))}.`
@@ -5301,7 +5322,7 @@ function reschedCard(){
 // Mon–Sun strip. Tap a day to plan the gym on it; the app decides which session suits it. Shows what's done, hotel on away days, tennis and travel.
 function weekAhead(){
   const cw=weekStart(iso(new Date())); const r=weekPlan(stripNext? dayOff(cw,7) : cw) || (stripNext? null : weekPlan()); if(!r) return null; const {today,ws}=r;
-  const SH={d1:"Upper",d2:"Lower",d3:"Full",d4:"Bonus"}; const P= r.picks? new Set(r.picks) : null; const wdone= r.future? fwdDone(r.ws) : week.done;
+  const SH=dayShort(ws); const P= r.picks? new Set(r.picks) : null; const wdone= r.future? fwdDone(r.ws) : week.done;
   const lab=s=> s.covers? s.covers.map(c=>(isNext(c)?"↑":"")+(SH[baseId(c)]||c)).join("+") : SH[s.day] || (s.day==="recovery"?"Mobility":s.day==="finisher"?(/^Extras/.test(s.name||"")?"Extras":"Core"):s.day==="quick"?(s.topup?"Top-up":"Quick"):/^h\d/.test(s.day)?(/^Home/.test(s.name||"")?"Home":"Hotel"):"Gym");
   const cells=Array.from({length:7},(_,i)=>{ const k=dayOff(ws,i); const done=Object.values(lifts).filter(s=>s.date===k&&s.status==="done"); const lines=[];
     for(const s of done) lines.push({t:"✓ "+lab(s),c:"done"});
@@ -5309,7 +5330,7 @@ function weekAhead(){
     const p=r.plan.find(x=>x.d===k); if(p) lines.push({t:(p.hotel?(atHome(k)?"Home":"Hotel"):SH[p.id])+(p.sugg?"?":""),c:p.sugg?"opt":"plan"});
     const picked= P? P.has(k) : !!(p&&!p.sugg);
     if(P&&P.has(k)&&!p&&k>=today&&!done.length) lines.push({t: !trainAway(k)&&["d1","d2","d3","d4"].every(x=>wdone[x])? "Top-up" : "Gym",c:"plan"});
-    if(i===3&&!P&&k>=today&&!p&&!lines.length&&!wdone.d4&&!trainAway(k)&&!r.unplaced.length) lines.push({t:"Bonus?",c:"opt"});
+    if(!isUL(ws)&&i===3&&!P&&k>=today&&!p&&!lines.length&&!wdone.d4&&!trainAway(k)&&!r.unplaced.length) lines.push({t:"Bonus?",c:"opt"});
     if(tennisDay(k)) lines.push({t:"Tennis",c:"ten"});
     if(trainAway(k)&&!p) lines.push({t: atHome(k)&&(curTripRaw(k)||{}).home? `Back ${hhmm(curTripRaw(k).home)}` : "Away",c:"opt"});
     if(!lines.length) lines.push({t:k<today?"–":"Rest",c:"opt"});
@@ -5327,7 +5348,7 @@ function weekAhead(){
   const backD=away.filter(k=>atHome(k)), hotelD=away.filter(k=>!atHome(k)), backTxt=backD.map(k=>`back ${dayName(k)} at ${hhmm(curTripRaw(k).home)||"?"}`).join(", ");
   if(away.length&&!notes.length) notes.push(hotelD.length>=5? "Away most of this week: hotel sessions are pencilled in, and each one you do counts as a main session." : hotelD.length? `Away ${hotelD.map(dayName).join(", ")}: hotel sessions pencilled in there${backD.length?`; ${backTxt}, so that evening is a home bodyweight session`:""}. Tap a day to move things.` : `Home ${backD.map(k=>`${dayName(k)} at ${hhmm(curTripRaw(k).home)}`).join(", ")}: a home bodyweight session that evening if you train.`);
   const head=h("div",{style:"display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"},
-    h("span",{class:"note",style:"margin:0",text: r.future? `Next week · ${parseIso(ws).toLocaleDateString("en-AU",{day:"numeric",month:"short"})}` : `This week · ${3-r.owed.length} of 3 main sessions${r.covered.length?" (hotel counted)":""}`}),
+    h("span",{class:"note",style:"margin:0",text: r.future? `Next week · ${parseIso(ws).toLocaleDateString("en-AU",{day:"numeric",month:"short"})}` : `This week · ${mainIds(ws).length-r.owed.length} of ${mainIds(ws).length} main sessions${r.covered.length?" (hotel counted)":""}`}),
     h("div",{style:"display:flex;gap:6px"},
       P? h("button",{type:"button",class:"btn alt sm",text:"Use recommended",on:{click:()=>setPicks(ws,null)}}) : null,
       h("button",{type:"button",class:"btn alt sm",text:stripNext?"‹ This week":"Next week ›",on:{click:()=>{ stripNext=!stripNext; renderLift(); }}})));
@@ -5394,7 +5415,7 @@ function comboCard(ld,away){
   if(away||ld!==iso(new Date())) return null;
   /* Friday to Sunday, next week's main sessions can be brought forward: alone, or paired with one left this week */
   const fwdOK=(parseIso(ld).getDay()+6)%7>=4, nextWs=dayOff(weekStart(ld),7), nd=fwdDone(nextWs);
-  const left=[...PLAN.filter(p=>p.type==="Weights"&&!p.hotel&&!week.done[p.id]).map(p=>p.id), ...(fwdOK? ["d1","d2","d3"].filter(id=>!nd[id]).map(id=>"n:"+id) : [])];
+  const left=[...PLAN.filter(p=>p.type==="Weights"&&!p.hotel&&!week.done[p.id]).map(p=>p.id), ...(fwdOK? mainIds(nextWs).filter(id=>!nd[id]).map(id=>"n:"+id) : [])];
   if(!left.length||(left.length<2&&!left.some(isNext))) return null;
   const title= fwdOK? "Combine or bring forward" : "Combine two sessions";
   if(comboPick==null) return h("button",{type:"button",class:"btn alt sm",style:"align-self:flex-start",text:title,on:{click:()=>{ comboPick=[]; renderLift(); }}});
@@ -5684,7 +5705,7 @@ var tu={open:false,min:null,spare:null};
 var _pk={src:null,set:new Set()};
 function planKeys(){ const src=["d1","d2","d3","d4"].map(k=>program[k]||"").join("\n"); if(_pk.src!==src){ _pk={src,set:new Set(parseProgram(src).map(e=>exKey(e.name)))}; } return _pk.set; }
 const isTopup = s => !!(s&&s.topup);
-function tuEligible(d){ const wd=(week&&week.done)||{}; if(isTravel(d)||maintDeload(d)) return false; return ["d1","d2","d3"].every(k=>wd[k]); }
+function tuEligible(d){ const wd=(week&&week.done)||{}; if(isTravel(d)||maintDeload(d)) return false; return mainIds(d).every(k=>wd[k]); }
 const MUS_LC = m => ({"Hamstrings & glutes":"hamstrings"}[m]||m).toLowerCase();
 function tuBuild(d, minPick, spareK){
   const ws=weekStart(d), c=weekSets(ws), tnT=tennisDay(d), tnN=tennisDay(dayOff(d,1)), plan=planKeys(), r=effReadiness(d), red=r&&r.zone==="red";
@@ -5836,7 +5857,7 @@ function topupRow(ld){
   return h("div",{class:"stack",id:"tuRow",style:"gap:6px"},btn,
     h("div",{class:"card stack",style:"gap:10px;margin:0;border:2px solid var(--protein)"},
       h("strong",{text:`${b.name} ${short(d)}`}),
-      h("p",{class:"note",style:"margin:0",text:`${all4?"Days 1–4 are done.":"Day 4 is still open: do that first if you can. This is for an extra day."} This fills only what the week still needs, at moderate effort (stop 2 reps short).${b.tnT?" Tennis tonight, so legs stay light and there's no triceps.":""}`}),
+      h("p",{class:"note",style:"margin:0",text:`${all4?"Days 1–4 are done.":isUL(d)?"Your main days are still open: do those first.":"Day 4 is still open: do that first if you can. This is for an extra day."} This fills only what the week still needs, at moderate effort (stop 2 reps short).${b.tnT?" Tennis tonight, so legs stay light and there's no triceps.":""}`}),
       h("div",{class:"stack",style:"gap:4px"},sec("1 · Left out earlier this week"),h("span",{class:"note",text:mkTxt})),
       h("div",{class:"stack",style:"gap:4px"},sec("2 · Under target this week"), rows.length? h("div",{class:"list"},...rows) : h("span",{class:"note",text:"Nothing: every muscle is at target or held back today. Take the rest, or pick a walk below."})),
       heldTxt? h("div",{class:"stack",style:"gap:4px"},sec("3 · Held back"),h("span",{class:"note",text:heldTxt})) : null,
@@ -6083,7 +6104,7 @@ function spareBlock(s,mins){
   if(s.past||s.after==="walk"||s.day==="recovery"||s.day==="finisher") return null;
   const avail=(s.time&&s.time.avail)||SESSION_CAP, spare=Math.min(20,avail-mins); if(spare<5) return null;
   const d=s.date, r=effReadiness(d), red=r&&r.zone==="red";
-  const legDay=s.day==="d2"||s.day==="h2"||(s.covers||[]).some(c=>baseId(c)==="d2"), tnTonight=tennisDay(d), tnTmrw=tennisDay(dayOff(d,1));
+  const LG=legIds(d), legDay=LG.includes(s.day)||s.day==="h2"||(s.covers||[]).some(c=>LG.includes(baseId(c))), tnTonight=tennisDay(d), tnTmrw=tennisDay(dayOff(d,1));
   const c=weekSets(weekStart(d)), coreLo=(MUSCLES_BASE.find(x=>x[0]==="Core")||[0,6])[1], coreToday=s.ex.some(e=>(muscleOf(e.name)[0]||[])[0]==="Core");
   let coreSt="fresh"; try{ coreSt=(muscleReadiness().find(x=>x.m==="Core")||{}).st||"fresh"; }catch{}
   const coreGap= (c.Core||0)<coreLo && coreSt!=="sore"; /* this session's core is already counted in c */
@@ -6141,7 +6162,7 @@ function walkAfter(s){
   return row;
 }
 // short on time in most recent sessions: worth trimming the plan itself
-function timePattern(){ const done=Object.values(lifts).filter(s=>s.status==="done"&&["d1","d2","d3","combo"].includes(s.day)).sort((a,b)=>a.date<b.date?1:-1).slice(0,4); const n=done.filter(s=>whyList(s.skip).includes("time")||(s.time&&(s.time.sets||0)>0)).length;
+function timePattern(){ const done=Object.values(lifts).filter(s=>s.status==="done"&&["d1","d2","d3","d4","combo"].includes(s.day)&&(s.day!=="d4"||isUL(s.date))).sort((a,b)=>a.date<b.date?1:-1).slice(0,4); const n=done.filter(s=>whyList(s.skip).includes("time")||(s.time&&(s.time.sets||0)>0)).length;
   return done.length>=3&&n>=3? h("div",{class:"nudge info",style:"font-size:13px"},h("span",{text:`Short on time in ${n} of your last ${done.length} sessions. Worth trimming the plan itself at your next check-in, so the full session fits the time you really have.`})) : null; }
 
 // ---------- edit a finished workout ----------
@@ -6166,7 +6187,7 @@ function recentEditList(){ const r=recentDone().filter(s=>s.date!==iso(new Date(
 const calEligible = e => !e.warm && (e.rest||0)>=60 && !e.assist && !e.bw && !/barbell.*bench|flat bench|deadlift|\brdl\b|back squat|front squat|barbell squat/i.test(e.name);
 function calDueFor(e,sid){ if(!calEligible(e)) return false; const hs=exHistory(e.name,sid).filter(x=>x.sets.length); if(hs.length<2) return false; if(rirOf(hs.at(-1))===0) return false; /* already at its limit last time: nothing to learn, and no failure test on a fatigued lift */ const bs=blockStart(); return !hs.some(x=>x.cal&&x.date>=bs); }
 function addCalibration(s){
-  if(s.past||!["d1","d2","d3"].includes(s.day)||lightWeek()) return s; if(s.time&&(s.time.sets||0)>0) return s; const r=effReadiness(s.date); if(!r||r.zone!=="green") return s;
+  if(s.past||!mainIds(s.date).includes(s.day)||lightWeek()) return s; if(s.time&&(s.time.sets||0)>0) return s; const r=effReadiness(s.date); if(!r||r.zone!=="green") return s;
   // one lift per session, and only at a weight he has already trained (not on the day the weight changes)
   const sameW=e=>{ const l=exHistory(e.name,s.id).filter(x=>x.sets.length).at(-1); return !!l && Math.max(...l.sets.map(x=>+x.kg||0))===(+e.log.at(-1).kg||0); };
   const i=s.ex.findIndex(e=>e.log.length>=2&&!e.ckNote&&calDueFor(e,s.id)&&sameW(e)); if(i<0) return s;
@@ -6247,7 +6268,7 @@ function streaks(){
   logged=back(hasFood,false)+(hasFood(dd(today))?1:0);
   prot=back(hitP,false)+(hitP(dd(today))?1:0);
   // weeks with 3+ main sessions, counting back from last completed week (plus this week if already 3)
-  const wkCount=ws=>{ const we=iso(new Date(parseIso(ws).getTime()+6*864e5)); let n=0; const seen=new Set(); for(const [k,x] of Object.entries(history)) if(k>=ws&&k<=we) for(const e of (x&&x.ex)||[]) if(["d1","d2","d3"].includes(e.plan)&&!seen.has(e.plan)){ seen.add(e.plan); n++; } return n; };
+  const wkCount=ws=>{ const we=iso(new Date(parseIso(ws).getTime()+6*864e5)); let n=0; const seen=new Set(); for(const [k,x] of Object.entries(history)) if(k>=ws&&k<=we) for(const e of (x&&x.ex)||[]) if(mainIds(ws).includes(e.plan)&&!seen.has(e.plan)){ seen.add(e.plan); n++; } return n; };
   let wks=0; let ws=weekStart(today); const thisWk=wkCount(ws)>=3; ws=iso(new Date(parseIso(ws).getTime()-7*864e5));
   while(wkCount(ws)>=3&&wks<100){ wks++; ws=iso(new Date(parseIso(ws).getTime()-7*864e5)); } if(thisWk) wks++;
   return {logged,prot,wks};
@@ -6680,12 +6701,12 @@ function weekStats(ws){
   const full=days.filter(k=>k!==today&&logged(histDay(k)));
   const pHit=full.filter(k=>dayTot(histDay(k)).p>=T.pMin).length;
   const st=days.filter(k=>k!==today).map(k=>+((histDay(k)||{}).steps)||0).filter(n=>n>0); const avgS=st.length? st.reduce((a,b)=>a+b,0)/st.length : null;
-  const wp= ws===weekStart(today)? weekPlan() : null; const sess= wp? 3-wp.owed.length : ["d1","d2","d3"].filter(id=>week.done[id]).length;
+  const wp= ws===weekStart(today)? weekPlan() : null; const nMain=mainIds(ws).length, sess= wp? nMain-wp.owed.length : mainIds(ws).filter(id=>week.done[id]).length;
   const wh=(T.actions||[]).filter(a=>a.type==="habit"&&a.status==="active"&&/walk/i.test(a.text||"")).sort((a,b)=>(b.perDay||1)-(a.perDay||1))[0];
   const walks= wh? days.reduce((a,k)=>a+Math.min(wh.perDay||1,+(((histDay(k)||{}).habits||{})[wh.id])||0),0) : null;
   const tile=(lbl,val,sub,ok)=>h("div",{},h("span",{text:lbl}),h("b",{text:val+(ok?" ✓":"")}),h("small",{text:sub}));
   return h("div",{class:"wst",role:"group","aria-label":"This week so far"},
-    tile("Sessions",`${sess}/2`,sess>=3?"3 of 3, all done":"2 minimum · 3 goal",sess>=2),
+    tile("Sessions",`${sess}/${nMain-1}`,sess>=nMain?`${nMain} of ${nMain}, all done`:`${nMain-1} minimum · ${nMain} goal`,sess>=nMain-1),
     tile("Protein",full.length?`${pHit}/${full.length}`:"–",`days at ${T.pMin}g+`,full.length>0&&pHit===full.length),
     tile("Steps",avgS!=null?`${(avgS/1000).toFixed(1)}k`:"–",`avg · target ${(T.steps/1000).toFixed(0)}k`,avgS!=null&&avgS>=T.steps),
     walks!=null? tile("Walks",`${walks}/${(wh.perDay||1)*days.length}`,"post-meal walks",walks>=(wh.perDay||1)*days.length) : null);
@@ -6902,7 +6923,7 @@ function guideBase(){
 function coachBase(){
   const c=weightCtx();
   const wline = c? `Weight: ${c.last.kg} kg on ${c.last.d}; started on ${T.start} at ${c.base.kg} kg${c.rate!=null?`; trend pace ${c.rate.toFixed(2)} kg/week over the last ${c.rateWks||4} weeks (positive = losing)`:""}; goals ${T.goal??"?"} kg by ${T.goalBy||"?"} and ${T.goal2??"?"} kg by ${T.goal2By||"?"}.` : "";
-  return `You are a sports dietitian and coach helping ${WHO()}, ${ABOUT()}, doing body recomposition: lose fat steadily while keeping or building muscle. He lifts 3 days a week on an upper / lower / full-body split so every muscle is trained twice a week (Day 1 upper, back-led, Monday morning; Day 2 lower, Tuesday; Day 3 full body, chest-led, Wednesday; optional Day 4 weak points; see the plan for exercises) and plays tennis, usually 1-3 times a week (logged as Tennis sessions; on a tennis day no direct triceps and only light pressing; triceps and chest are fine the day before). At 37, tendons and joints adapt more slowly than muscle, so favour controlled progression, proper warm-ups and acting early on recurring joint niggles. Daily targets: ${T.pMin}-${T.pMax}g protein, about ${fmt(T.kMin)}-${fmt(T.kMax)} kcal, ${T.steps} steps, ${(T.water/1000).toFixed(1)} L water. ${wline} Aesthetic priority: a flatter, firmer chest with no "man boob" look in or out of a shirt, plus a tighter midsection; this comes mostly from fat loss, plus upper-chest development, back width and posture. Logged lifting weights: dumbbell lifts are per dumbbell; barbell lifts are the total including the bar; EZ-bar and preacher curls are plates only, excluding the bar; dips are machine-assisted, so lower kg means stronger; cable and machine weights are the stack number. Protein first; judge food by protein per calorie. Never suggest crash dieting. Be practical and 80/20, direct, specific, no fluff. Use Australian products and portions.`;
+  return `You are a sports dietitian and coach helping ${WHO()}, ${ABOUT()}, doing body recomposition: lose fat steadily while keeping or building muscle. ${isUL()? "He lifts 4 days a week on an upper / lower split so every muscle is trained twice a week (Day 1 light lower + back pulling, Monday, a tennis day; Day 2 upper, chest-led, Tuesday; Day 3 main lower, Wednesday; Day 4 upper, back-led, Thursday; an optional Top-up on Friday or Saturday fills what's under target; see the plan for exercises)" : "He lifts 3 days a week on an upper / lower / full-body split so every muscle is trained twice a week (Day 1 upper, back-led, Monday morning; Day 2 lower, Tuesday; Day 3 full body, chest-led, Wednesday; optional Day 4 weak points; see the plan for exercises)"} and plays tennis, usually 1-3 times a week (logged as Tennis sessions; on a tennis day no direct triceps and only light pressing; triceps and chest are fine the day before). At 37, tendons and joints adapt more slowly than muscle, so favour controlled progression, proper warm-ups and acting early on recurring joint niggles. Daily targets: ${T.pMin}-${T.pMax}g protein, about ${fmt(T.kMin)}-${fmt(T.kMax)} kcal, ${T.steps} steps, ${(T.water/1000).toFixed(1)} L water. ${wline} Aesthetic priority: a flatter, firmer chest with no "man boob" look in or out of a shirt, plus a tighter midsection; this comes mostly from fat loss, plus upper-chest development, back width and posture. Logged lifting weights: dumbbell lifts are per dumbbell; barbell lifts are the total including the bar; EZ-bar and preacher curls are plates only, excluding the bar; dips are machine-assisted, so lower kg means stronger; cable and machine weights are the stack number. Protein first; judge food by protein per calorie. Never suggest crash dieting. Be practical and 80/20, direct, specific, no fluff. Use Australian products and portions.`;
 }
 function dayText(){
   const t=totals();
