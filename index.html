@@ -1074,7 +1074,7 @@ const dirtyDays = new Set(); let weekDirty = null; // local edits this session w
 let reviews = [];
 let week = {start:weekStart(date),done:{},extras:[]};
 const busyTick=new Set();
-const BUILD="v165"; if(window.P87_CONFIG) window.P87_CONFIG.version=BUILD; // the update bar compares version.json with this, so BUILD is the one place to bump
+const BUILD="v166"; if(window.P87_CONFIG) window.P87_CONFIG.version=BUILD; // the update bar compares version.json with this, so BUILD is the one place to bump
 let tapLog=[]; const logTap=(m)=>{ tapLog.push(`${new Date().toISOString().slice(11,23)} ${BUILD} ${m}`); tapLog=tapLog.slice(-25); };
 let tab="today", cat="Shakes & pouches", addMeal=mealNow(), estMeal=mealNow(), extraType="Core";
 
@@ -3154,8 +3154,10 @@ function stepKg(name, hist, w, dir){
   let out;
   if(k==="db") out=fromGrid(DB_GRID);
   else if(k==="bar") out=fromGrid(BAR_GRID);
-  else if(k==="stack"){ const g=stackGrid(name,hist); if(g&&g.unit==="lb"){ const lb=Math.round(w/LB/g.step)*g.step; out=g.toKg(Math.max(0,lb+dir*g.step)); }
-    else { const st=g? g.step : incDefault(name); out=Math.max(0,+(w+dir*st).toFixed(1)); } }
+  else if(k==="stack"){ const g=stackGrid(name,hist); if(g&&g.unit==="lb"){ const lb=Math.round(w/LB/5)*5; out=g.toKg(Math.max(0,lb+dir*g.step)); } // 130 lb + 15, not 135 + 15
+    else { const st=g? g.step : incDefault(name); out=Math.max(0,+(w+dir*st).toFixed(1)); }
+    // a pin he has logged before (66 kg) beats the computed one (65.8 kg)
+    const seen=[...new Set((hist||[]).flatMap(x=>x.sets.map(q=>+q.kg||0)).filter(v=>v>0))], nb=seen.find(v=>Math.abs(v-out)<=1.5&&(dir>0? v>w+0.01 : v<w-0.01)); if(nb!=null) out=nb; }
   else out=Math.max(0,+(w+dir*incFor0(name,hist)).toFixed(1));
   if(cap&&dir>0&&out>cap) out=Math.max(w,cap);
   return out;
@@ -3255,6 +3257,12 @@ function suggest(ex, histAll){
   let ref=""; if(!hist.length&&ex.swappedFrom){ const oh=exHistory(ex.swappedFrom).filter(x=>x.sets.length).at(-1); if(oh) ref=` For reference, last ${ex.swappedFrom} (${short(oh.date)}): ${oh.sets.map(q=>`${q.kg||"BW"}×${q.reps}`).join(", ")}. Different exercise, so treat it as a rough guide.`; }
   return {...r,note:r.note+ref+noteTxt};
 }
+/* Double progression (v166): after a weight increase, aim for the reps the best set predicts at the new weight, kept inside the range
+   and a rep under the top, so the first session at a new weight usually lands around 7–9, not straight back at the floor or the ceiling. */
+function repsAtNew(ex, sets, w, nw){
+  const r=Math.max(0,...sets.filter(s=>(+s.kg||0)===w).map(s=>+s.reps||0)); if(!(w>0&&nw>w&&r>0)) return ex.lo;
+  const pred=Math.floor(30*(e1rm(w,r)/nw-1)+0.01); return Math.max(ex.lo,Math.min(Math.max(ex.lo,ex.hi-1),pred));
+}
 function suggestCore(ex, hist){
   const last=hist.at(-1);
   if(!last && ex.warm) return {kg:"",note:"Easy and controlled. Nothing here should hurt.",reps:ex.lo};
@@ -3291,7 +3299,10 @@ function suggestCore(ex, hist){
   const mainWatch=!!tr && isMainLift(ex.name) && !tr.bw && tr.n<3 && !liftKept(ex.name,tr); // a main lift gets 3 tries at a new best before anything changes
   const stalled=!!tr && tr.state==="stall" && !allTop && last.feel!=="easy" && !easy && !mainWatch;
   const r0=+(atW[0]||{}).reps||0, rN=+(atW.at(-1)||{}).reps||0, dropoff=atW.length>=3? r0-rN : 0;
-  const upW=stepKg(ex.name,hist,w,1), inc=Math.max(0,+(upW-w).toFixed(2)), capped=w>0&&upW<=w&&!!hotelDbCap(ex.name), bigJump= w>0 && (capped || inc/w>0.15);
+  const upW=stepKg(ex.name,hist,w,1), inc=Math.max(0,+(upW-w).toFixed(2)), capped=w>0&&upW<=w&&!!hotelDbCap(ex.name);
+  // a jump over 15% is only too big if the best set says it would drop him below the range (a 6–10 main lift can take it)
+  const predUp=(()=>{ const r=Math.max(0,...atW.map(s=>+s.reps||0)); return w>0&&upW>w&&r>0? Math.floor(30*(e1rm(w,r)/upW-1)+0.01) : 0; })();
+  const bigJump= w>0 && (capped || (inc/w>0.15 && predUp<ex.lo));
   const cable=/cable|pulldown|pushdown|machine|row|fly/i.test(ex.name);
   const setsBase=Math.max(need, last.sets.length>need? last.sets.length : need);
   if(last.cal && (+last.cal.kg||0)===w){ const c=last.cal, ct=`${lastTxt}. Calibration set: ${c.reps} reps at ${w} kg to failure`;
@@ -3306,10 +3317,10 @@ function suggestCore(ex, hist){
       if(atW.every(s=>s.reps>=ex.hi+3) && setsBase<4) return {kg:w,reps:ex.hi,sets:setsBase+1,note:`${lastTxt}. The next weight is a big jump (+${Math.round(inc/w*100)}%) and you're well past the range. Add a set at ${w} kg this time, then try the jump.`,up:true};
       return {kg:w,reps:null,note:`${lastTxt}. The next weight up (${upW} kg) is a big jump (+${Math.round(inc/w*100)}%). Stay at ${w} kg and push to ${ex.hi+3} reps first${eqKind(ex.name)==='stack'?', or use an add-on weight if the stack has one':`, then move to ${upW} kg`}.`};
     }
-    const nw=upW;
-    return {kg:nw,reps:ex.lo,note:`${lastTxt}. Top of range on every set: go up to ${nw} kg${cable?" (next pin down the stack)":""} and aim for ${ex.lo}+ reps.${maxed?" It felt maximal, so a rep or two less than last time is fine.":""}`,up:true};
+    const nw=upW, nr=repsAtNew(ex,atW,w,nw);
+    return {kg:nw,reps:nr,note:`${lastTxt}. Top of range on every set: go up to ${nw} kg${cable?" (next pin down the stack)":""}, the smallest step up, and aim for ${nr}+ reps. Then build every set back to ${ex.hi} before the next jump.${maxed?" It felt maximal, so a rep less is fine.":""}`,up:true};
   }
-  if(easy && nearTop && !bigJump){ const nw=upW; return {kg:nw,reps:ex.lo,note:`${lastTxt}. Close to the top and it felt easy: go up to ${nw} kg now.`,up:true}; }
+  if(easy && nearTop && !bigJump){ const nw=upW; return {kg:nw,reps:repsAtNew(ex,atW,w,nw),note:`${lastTxt}. Close to the top and it felt easy: go up to ${nw} kg now.`,up:true}; }
   if(ramped && e1Drop2){ const nw=snapKg(ex.name,hist,w*0.9); return {kg:nw,reps:ex.lo,note:`${lastTxt}. Your best set has dropped two sessions running: top out at ${nw} kg this time and build back up.`,down:true}; }
   if(ramped && atW.every(s=>s.reps<ex.lo)) return {kg:w,reps:ex.lo,note:`${lastTxt}. ${w} kg is just past your range (${ex.lo}–${ex.hi}). Stay at ${w} kg and build reps${e1Up?"; your best set still beat last time, so it's progress":""}. Your sets are pre-filled closer to it so the first one counts.`};
   if(!ramped && prevMiss && atW.every(s=>s.reps<ex.lo)){ const nw=snapKg(ex.name,hist,w*0.9); return {kg:nw,reps:ex.lo,note:`${lastTxt}. Below range two sessions running: drop to ${nw} kg and build back up.`,down:true}; }
@@ -3330,8 +3341,11 @@ function suggestCore(ex, hist){
   if(maxed && dropoff>=4) return {kg:w,reps:null,note:`${lastTxt}. Reps fell off ${r0}→${rN} across sets. Same weight; rest 90 seconds instead of 60 so every set lands in range.`};
   if(easy && prevEasy && setsBase<4) return {kg:w,reps:null,sets:setsBase+1,note:`${lastTxt}. Easy two sessions running: add a set and push each set closer to failure.`};
   if(easy){ const tr=Math.min(ex.hi,Math.max(...atW.map(s=>+s.reps||0))+2); return {kg:w||"",reps:tr,note:`${lastTxt}. That felt easy: same weight, aim for ${tr} reps a set. Hit ${ex.hi} on every set and the weight goes up.`}; }
-  if(ramped) return {kg:w||"",reps:null,note:`${lastTxt}. ${e1Up?"Best set beat last time. ":""}Start where you finished: sets are pre-filled from your heavier weights. Beat at least one ${w} kg set by a rep.`};
-  return {kg:w||"",reps:null,note:`${lastTxt}. Same weight, beat at least one set by a rep${run>=2&&!improved?` (${run} sessions here; push it or it'll drop back next time)`:""}.`};
+  // double progression: same weight, a rep more on every set still short of the top. If the last set had nothing left, one set at a time.
+  const all=rirOf(last)!==0; const add=all?"all":"one";
+  const goal=`${all?"add a rep to each set":"beat at least one set by a rep"} (top of the range is ${ex.hi}). Every set at ${ex.hi} and the weight goes up.`;
+  if(ramped) return {kg:w||"",reps:null,add,note:`${lastTxt}. ${e1Up?"Best set beat last time. ":""}Start where you finished: sets are pre-filled from your heavier weights. At ${w} kg, ${goal}`};
+  return {kg:w||"",reps:null,add,note:`${lastTxt}. Same weight, ${goal}${run>=2&&!improved?` ${run} sessions here; push it or it'll drop back next time.`:""}`};
 }
 const FEEL_LBL={easy:"Easy",good:"Solid",max:"Max effort"};
 // reps left in the tank on the last set: one tap per exercise. Older sessions only have feel (easy / solid / max).
@@ -3419,11 +3433,11 @@ function newSession(dayId, onDate, opts){
       let pat= desc? wk0.slice(1).map(()=>Math.max(...wk0.slice(1).map(x=>+x.kg||0))) : topLow? [...work] : [...work.slice(1),top]; if(topLow) while(pat.length<e.sets) pat.push(desc?pat[0]:top); else while(pat.length<e.sets) pat.unshift(pat[0]); pat=pat.slice(-e.sets);
       const nt=sg.kg===""?top:+sg.kg; if(sg.plateau==="reps") pat=pat.map(()=>nt); else pat= nt>top? pat.map(k=>k>=top?nt:top) : nt<top? pat.map(k=>snapKg(e.name,hist,k*nt/top)) : pat;
       const repsAt=k=>{ const m=last.sets.find(x=>(+x.kg||0)===k); return m? Math.max(e.lo,+m.reps) : e.lo; };
-      const tp=Math.max(...pat); const fi=(()=>{ const a=pat.findIndex(k=>k>=tp&&repsAt(k)<e.hi); return a>=0? a : pat.findIndex(k=>k>=tp); })(); const bump=sg.reps==null&&/beat at least one/i.test(sg.note)? 1 : 0;
-      return {...e, log:pat.map((k,j)=>({kg:Math.max(0,Math.round(k*10)/10), reps: k>=tp&&sg.reps!=null? sg.reps : Math.min(e.hi,repsAt(k)+(j===fi?bump:0)), done:false}))}; }
-    const lsOf=i=>last&&(last.sets[i]||last.sets.at(-1)); let bi=-1; if(last&&sg.reps==null&&/beat at least one/i.test(sg.note)) for(let i=0;i<e.sets;i++){ const q=lsOf(i); if(q&&+q.reps<e.hi){ bi=i; break; } }
+      const tp=Math.max(...pat); const fi=(()=>{ const a=pat.findIndex(k=>k>=tp&&repsAt(k)<e.hi); return a>=0? a : pat.findIndex(k=>k>=tp); })(); const bump=sg.reps==null&&sg.add? 1 : 0;
+      return {...e, log:pat.map((k,j)=>({kg:Math.max(0,Math.round(k*10)/10), reps: k>=tp&&sg.reps!=null? sg.reps : Math.min(e.hi,repsAt(k)+((sg.add==="all"? k>=tp : j===fi)?bump:0)), done:false}))}; }
+    const lsOf=i=>last&&(last.sets[i]||last.sets.at(-1)); let bi=-1; if(last&&sg.reps==null&&sg.add==="one") for(let i=0;i<e.sets;i++){ const q=lsOf(i); if(q&&+q.reps<e.hi){ bi=i; break; } }
     return {...e, log:Array.from({length:e.sets},(_,i)=>{ const ls=lsOf(i); const base=ls&&ls.kg!==""? +ls.kg : (sg.kg===""?"":+sg.kg);
-      const kg= base===""? "" : Math.max(0, Math.round((base+delta)*10)/10); const bump= i===bi? 1 : 0; return {kg, reps: sg.reps ?? (ls? (+ls.reps||e.lo)+bump : e.lo), done:false}; })}; });
+      const kg= base===""? "" : Math.max(0, Math.round((base+delta)*10)/10); const bump= i===bi||(sg.add==="all"&&ls&&+ls.reps<e.hi)? 1 : 0; return {kg, reps: sg.reps ?? (ls? (+ls.reps||e.lo)+bump : e.lo), done:false}; })}; });
   if(gymV){ const tk=curTrip(d)||{};
     let floorUsed=false;
     for(let i=0;i<ex.length;i++){ let e=ex[i];
