@@ -521,7 +521,7 @@ header.mini nav{margin-top:0}
         <span class="note">times</span>
       </div>
       <details id="privMe"><summary class="note" style="font-weight:500">Private</summary><div class="rate" style="grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,1fr));margin-top:6px"><span>Morning erection</span><button type="button" id="meYes" style="font-family:var(--f-body)">Yes</button><button type="button" id="meNo" style="font-family:var(--f-body)">No</button></div></details>
-      <details><summary class="note" style="font-weight:500">More: nap, notes on the night</summary><div class="stack" style="gap:6px;margin-top:6px">
+      <details><summary class="note" style="font-weight:500" id="napSum">More: nap, notes on the night</summary><div class="stack" style="gap:6px;margin-top:6px">
       <div class="rate" style="grid-template-columns:minmax(0,1.1fr) repeat(3,minmax(0,1fr))"><span>Nap today</span><button type="button" data-nap="20" style="font-family:var(--f-body)">&lt;30 min</button><button type="button" data-nap="45" style="font-family:var(--f-body)">30–60</button><button type="button" data-nap="75" style="font-family:var(--f-body)">60+</button></div>
       <div class="rate" id="napLateRow" hidden style="grid-template-columns:minmax(0,1.1fr) minmax(0,3fr)"><span></span><button type="button" id="napLate" style="font-family:var(--f-body)">Slept after 3pm</button></div>
       <label for="sleepTxt" class="note">Anything about the night (optional)</label>
@@ -925,7 +925,7 @@ let whenT=null, whenAuto=false; // null = now
 const isPlanned = f => !!(f&&f.t&&f.t>Date.now()+10*60000);
 function whenStamp(){ if(whenT){ const [hh,mm]=whenT.split(":").map(Number); const d=parseIso(date); d.setHours(hh,mm,0,0); return d.getTime(); } return date===iso(new Date())?Date.now():null; }
 function renderWhen(){ const val=whenT || new Date().toTimeString().slice(0,5); document.querySelectorAll(".whenIn").forEach(i=>{ if(document.activeElement!==i) i.value=val; }); document.querySelectorAll(".whenNow").forEach(b=>b.setAttribute("aria-pressed",String(!whenT))); }
-const recText = dd => { if(!dd) return ""; const p=[]; if(dd.sleepH) p.push(`slept ${dd.sleepH}h${dd.sleepW!=null?`, woke ${dd.sleepW}x`:""}`); if(dd.nap) p.push(`daytime nap ~${dd.nap} min${dd.napLate?" (after 3pm)":""}`); if(dd.me!=null) p.push(`morning erection ${dd.me?"yes":"no"}`); if(dd.drinks) p.push(`${dd.drinks} alcoholic drinks`); if(dd.rhr) p.push(`resting HR ${dd.rhr}`); if(dd.hrv) p.push(`overnight HRV ${dd.hrv} ms`); if(dd.bb!=null) p.push(`Body Battery on waking ${dd.bb}`); return p.length? ` Recovery: ${p.join("; ")}.` : ""; };
+const recText = dd => { if(!dd) return ""; const p=[]; if(dd.sleepH) p.push(`slept ${dd.sleepH}h${dd.sleepW!=null?`, woke ${dd.sleepW}x`:""}`); if(dd.nap) p.push(`daytime nap ${dd.napMin?`${dd.napMin} min${dd.napStart?` from ${dd.napStart}`:""}`:`~${dd.nap} min`}${dd.napLate?" (after 3pm)":""}`); if(dd.me!=null) p.push(`morning erection ${dd.me?"yes":"no"}`); if(dd.drinks) p.push(`${dd.drinks} alcoholic drinks`); if(dd.rhr) p.push(`resting HR ${dd.rhr}`); if(dd.hrv) p.push(`overnight HRV ${dd.hrv} ms`); if(dd.bb!=null) p.push(`Body Battery on waking ${dd.bb}`); return p.length? ` Recovery: ${p.join("; ")}.` : ""; };
 const ciText = dd => { const c=dd&&dd.checkin; if(!c) return ""; const parts=[["energy","energy"],["mood","mood"],["stress","stress"],["libido","libido"]].filter(([k])=>c[k]).map(([k,l])=>`${l} ${c[k]}/5`); return (parts.length||c.note)? ` Check-in: ${parts.join(", ")}${c.note?`; note "${c.note}"`:""}.` : ""; };
 const hourOf = t => { const d=new Date(t); return d.getHours()+d.getMinutes()/60; };
 const uid = () => Math.random().toString(36).slice(2,10);
@@ -1074,7 +1074,7 @@ const dirtyDays = new Set(); let weekDirty = null; // local edits this session w
 let reviews = [];
 let week = {start:weekStart(date),done:{},extras:[]};
 const busyTick=new Set();
-const BUILD="v167"; if(window.P87_CONFIG) window.P87_CONFIG.version=BUILD; // the update bar compares version.json with this, so BUILD is the one place to bump
+const BUILD="v168"; if(window.P87_CONFIG) window.P87_CONFIG.version=BUILD; // the update bar compares version.json with this, so BUILD is the one place to bump
 let tapLog=[]; const logTap=(m)=>{ tapLog.push(`${new Date().toISOString().slice(11,23)} ${BUILD} ${m}`); tapLog=tapLog.slice(-25); };
 let tab="today", cat="Shakes & pouches", addMeal=mealNow(), estMeal=mealNow(), extraType="Core";
 
@@ -1651,10 +1651,22 @@ function gmApplyTo(obj, g, acts){
   if(g.steps&&(SA? g.steps!==+obj.steps||obj.stepsSrc!=="Garmin" : g.steps>(+obj.steps||0))){ obj.steps=g.steps; obj.stepsSrc="Garmin"; n++; } // phone app: Garmin is the only source of steps
   if(g.sleepH&&(!+obj.sleepH||obj.sleepSrc==="Garmin")&&+obj.sleepH!==g.sleepH){ obj.sleepH=g.sleepH; obj.sleepSrc="Garmin"; n++; }
   if(g.rhr&&(!obj.rhr||obj.rhrSrc==="Garmin")&&obj.rhr!==g.rhr){ obj.rhr=g.rhr; obj.rhrSrc="Garmin"; n++; }
+  n+=gmNap(obj,g);
   for(const a of acts){ const had=obj.ex.find(e=>e.gid===a.gid); if(had){ if(a.steps!=null&&had.gst!==a.steps){ had.gst=a.steps; n++; } continue; } const type=GM_TYPE(a.type);
     const t=a.start? parseIso(a.date).getTime()+(+a.start.slice(0,2)*60+ +a.start.slice(3,5)+(a.min||0))*60000 : null;
     obj.ex.push({id:uid(),type,min:Math.max(1,a.min||0),kcal:a.kcal!=null? a.kcal : (a.min||0)*(EX[type]?.per||5),note:a.name||"",src:"Garmin",gid:a.gid,...(t?{t}:{}),...(a.avgHR?{hr:a.avgHR}:{}),...(a.maxHR?{hrMax:a.maxHR}:{}),...(a.zones&&a.zones.some(Boolean)?{zones:a.zones}:{}),...(a.km?{km:a.km}:{}),...(a.steps!=null?{gst:a.steps}:{}),gNew:1}); n++; }
   const before=obj.ex.length; obj.ex=gmDropDup(obj.ex); if(obj.ex.length!==before) n++; return n; }
+// Daytime nap from the watch: fills the same fields as the "Nap today" buttons (nap = 20/45/75 bucket, napLate = started 3pm or later),
+// plus the exact minutes (napMin). A nap you picked by hand wins; a Garmin nap that Garmin later drops is cleared.
+const napBucket = m => m<30? 20 : m<=60? 45 : 75;
+function gmNap(obj,g){
+  const m=g.napMin; if(m==null||(obj.nap&&obj.napSrc!=="Garmin")) return 0;
+  if(!(m>0)){ if(obj.napSrc!=="Garmin") return 0; delete obj.nap; delete obj.napMin; delete obj.napSrc; delete obj.napLate; delete obj.napStart; return 1; }
+  const late= g.napStart? +g.napStart.slice(0,2)>=15 : !!obj.napLate;
+  if(obj.nap===napBucket(m)&&obj.napMin===m&&obj.napSrc==="Garmin"&&!!obj.napLate===late&&(obj.napStart||null)===(g.napStart||null)) return 0;
+  Object.assign(obj,{nap:napBucket(m),napMin:m,napSrc:"Garmin",napLate:late}); if(g.napStart) obj.napStart=g.napStart; else delete obj.napStart; return 1; }
+const napTxt = d => d.napMin? `${d.napMin} min` : `~${d.nap} min`;
+const hm12 = t => { const H=+t.slice(0,2), M=t.slice(3,5); return `${H%12||12}:${M}${H<12?"am":"pm"}`; };
 async function gmSync(force){
   if(!SA||!gmState||!gmState.connected||gmBusy||!col) return; const last=gmState.last||0;
   if(!force&&Date.now()-last<15*60e3) return;
@@ -2015,6 +2027,7 @@ function renderToday(){ try{ renderTiles(); bkInit(); }catch{} try{ renderGmCard
   $("drTot").textContent=String(day.drinks||0); $("drHint").textContent= day.drinks? `about ${fmt(day.drinks*130)} kcal if not in food` : "";
   if(document.activeElement!==$("sleepH")) $("sleepH").value=day.sleepH||""; $("wkTot").textContent=String(day.sleepW||0);
   document.querySelectorAll("[data-nap]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.nap===day.nap))); $("napLateRow").hidden=!day.nap; $("napLate").setAttribute("aria-pressed",String(!!day.napLate));
+  $("napSum").textContent= day.nap? `More: nap ${napTxt(day)}${day.napStart?` from ${hm12(day.napStart)}`:day.napLate?" after 3pm":""}${day.napSrc==="Garmin"?" (Garmin)":""}, notes on the night` : "More: nap, notes on the night";
   $("meYes").setAttribute("aria-pressed",String(day.me===true)); $("meNo").setAttribute("aria-pressed",String(day.me===false));
   if(document.activeElement!==$("stepsToday")) $("stepsToday").value=day.steps||"";
   $("stepsRow").hidden = SA;
@@ -6749,7 +6762,7 @@ function renderRecovery(){
     h("span",{}),...D.map(x=>cell(x,["SMTWTFS"[parseIso(x.k).getDay()]],"dim")));
   const wrap=h("div",{class:"recwrap"},grid,h("div",{class:"ref",style:`top:${72*(1-7/MAXH)}px`}),h("span",{class:"reflab",style:`top:${72*(1-7/MAXH)}px`,text:"7 h"}));
   const s=recSel&&D.find(x=>x.k===recSel);
-  const cap= s? `${parseIso(s.k).toLocaleDateString("en-AU",{weekday:"short",day:"numeric",month:"short"})}: ${[s.d.sleepH?`${s.d.sleepH} h sleep${s.d.sleepW!=null?`, woke ${s.d.sleepW}×`:""}`:"sleep not logged", s.d.nap?`nap ~${s.d.nap} min${s.d.napLate?" after 3pm":""}`:null, showPriv&&s.d.me!=null?`morning marker ${s.d.me?"yes":"no"}`:null, s.d.checkin&&s.d.checkin.libido?`libido ${s.d.checkin.libido}/5`:null, s.d.checkin&&s.d.checkin.energy?`energy ${s.d.checkin.energy}/5`:null, s.d.drinks?`${s.d.drinks} drinks`:null, s.d.rhr?`resting HR ${s.d.rhr}`:null, s.d.hrv?`HRV ${s.d.hrv} ms`:null].filter(Boolean).join(" · ")}` : (showPriv?"Bars are hours slept (orange under 6). Filled dot = morning erection, ring = none. Tap a day for detail.":"Bars are hours slept (orange under 6). Tap a day for detail.");
+  const cap= s? `${parseIso(s.k).toLocaleDateString("en-AU",{weekday:"short",day:"numeric",month:"short"})}: ${[s.d.sleepH?`${s.d.sleepH} h sleep${s.d.sleepW!=null?`, woke ${s.d.sleepW}×`:""}`:"sleep not logged", s.d.nap?`nap ${s.d.napMin?`${s.d.napMin} min`:`~${s.d.nap} min`}${s.d.napLate?" after 3pm":""}`:null, showPriv&&s.d.me!=null?`morning marker ${s.d.me?"yes":"no"}`:null, s.d.checkin&&s.d.checkin.libido?`libido ${s.d.checkin.libido}/5`:null, s.d.checkin&&s.d.checkin.energy?`energy ${s.d.checkin.energy}/5`:null, s.d.drinks?`${s.d.drinks} drinks`:null, s.d.rhr?`resting HR ${s.d.rhr}`:null, s.d.hrv?`HRV ${s.d.hrv} ms`:null].filter(Boolean).join(" · ")}` : (showPriv?"Bars are hours slept (orange under 6). Filled dot = morning erection, ring = none. Tap a day for detail.":"Bars are hours slept (orange under 6). Tap a day for detail.");
   el.replaceChildren(sum,wrap,h("div",{class:"note",style:"font-size:12.5px",text:cap}),D.some(x=>x.d.me!=null)? h("button",{type:"button",class:"morebtn",text:showPriv?"Hide private":"Private",on:{click:()=>{ showPriv=!showPriv; renderRecovery(); }}}) : null);
 }
 function renderDiet(){
@@ -6796,7 +6809,7 @@ $("drMinus").addEventListener("click",()=>{ day.drinks=Math.max(0,(day.drinks||0
 $("sleepH").addEventListener("change",()=>{ const v=parseFloat($("sleepH").value); day.sleepH= v>0&&v<=14? v : null; saveDay(); });
 $("wkPlus").addEventListener("click",()=>{ day.sleepW=(day.sleepW||0)+1; saveDay(); });
 $("wkMinus").addEventListener("click",()=>{ day.sleepW=Math.max(0,(day.sleepW||0)-1); saveDay(); });
-document.querySelectorAll("[data-nap]").forEach(b=>b.addEventListener("click",()=>{ const v=+b.dataset.nap; day.nap= day.nap===v? null : v; if(!day.nap) day.napLate=false; saveDay(); }));
+document.querySelectorAll("[data-nap]").forEach(b=>b.addEventListener("click",()=>{ const v=+b.dataset.nap; day.nap= day.nap===v? null : v; if(!day.nap) day.napLate=false; delete day.napMin; delete day.napSrc; delete day.napStart; saveDay(); }));
 $("napLate").addEventListener("click",()=>{ day.napLate=!day.napLate; saveDay(); });
 $("meYes").addEventListener("click",()=>{ day.me= day.me===true? null : true; saveDay(); });
 $("meNo").addEventListener("click",()=>{ day.me= day.me===false? null : false; saveDay(); });
