@@ -1074,7 +1074,7 @@ const dirtyDays = new Set(); let weekDirty = null; // local edits this session w
 let reviews = [];
 let week = {start:weekStart(date),done:{},extras:[]};
 const busyTick=new Set();
-const BUILD="v166"; if(window.P87_CONFIG) window.P87_CONFIG.version=BUILD; // the update bar compares version.json with this, so BUILD is the one place to bump
+const BUILD="v167"; if(window.P87_CONFIG) window.P87_CONFIG.version=BUILD; // the update bar compares version.json with this, so BUILD is the one place to bump
 let tapLog=[]; const logTap=(m)=>{ tapLog.push(`${new Date().toISOString().slice(11,23)} ${BUILD} ${m}`); tapLog=tapLog.slice(-25); };
 let tab="today", cat="Shakes & pouches", addMeal=mealNow(), estMeal=mealNow(), extraType="Core";
 
@@ -2229,7 +2229,7 @@ function offerSavedUpdate(oldName,nf){
 }
 function portionBtn(f){
   if(portionOpen!==f.id) return h("button",{type:"button",class:"chip",style:"padding:2px 8px;font-size:12px"+(f.frac?";border-color:var(--warn,#c80)":""),text:f.pfr? "Adjusted by item" : f.frac? (f.frac>1? `${+f.frac.toFixed(2)} serves` : `${fracTxt(f.frac)} eaten`) : "Ate less/more?","aria-label":`How much of ${f.name} you ate`,on:{click:()=>{ portionOpen=f.id; renderToday(); }}});
-  const cur=f.frac||1; const custom=h("input",{type:"number",inputmode:"numeric",placeholder:"%","aria-label":"Percent eaten",style:"width:58px;padding:2px 6px;font-size:12px"});
+  const cur=f.pfr? -1 : (f.frac||1); const custom=h("input",{type:"number",inputmode:"numeric",placeholder:"%","aria-label":"Percent eaten",style:"width:58px;padding:2px 6px;font-size:12px"});
   custom.addEventListener("change",()=>{ const v=parseFloat(custom.value); if(!(v>0&&v<=100)){ toast("Enter 1 to 100"); return; } setPortion(f.id,v/100); });
   const serves=h("input",{type:"number",inputmode:"decimal",step:"0.5",placeholder:"× serves","aria-label":"Number of serves eaten",style:"width:78px;padding:2px 6px;font-size:12px",value:cur>1.001?String(+cur.toFixed(2)):""});
   serves.addEventListener("change",()=>{ const v=parseFloat(serves.value); if(!(v>0&&v<=20)){ toast("Enter serves from 0.1 to 20, e.g. 5.5"); return; } setPortion(f.id,v); });
@@ -2238,12 +2238,14 @@ function portionBtn(f){
     ...FRAC.map(([v,l])=>chip(v,l)), custom,
     h("span",{style:"flex-basis:100%;height:0"}), h("span",{text:"More:"}), ...MULT.map(v=>chip(v,"×"+v)), serves,
     ...((()=>{ const fp=fullOf(f).parts; if(!Array.isArray(fp)||fp.length<2) return [];
-      const pf=Array.isArray(f.pfr)&&f.pfr.length===fp.length? f.pfr : fp.map(()=>cur>1.001?1:cur);
-      const PCH=[[1,"All"],[0.75,"¾"],[0.5,"½"],[0.25,"¼"],[0,"None"]];
-      return [h("span",{style:"flex-basis:100%;height:0"}), h("span",{class:"note",style:"flex-basis:100%;margin-top:4px",text:"Or by item (the rest stays as logged):"}),
+      const pf=Array.isArray(f.pfr)&&f.pfr.length===fp.length? f.pfr : fp.map(()=>f.frac||1);
+      const PCH=[[0,"None"],[0.25,"¼"],[0.5,"½"],[0.75,"¾"],[1,"All"],[2,"×2"]];
+      const partX=i=>{ const v=pf[i], inp=h("input",{type:"number",inputmode:"decimal",step:"0.5",placeholder:"×","aria-label":`Serves of ${partShort(fp[i].name)}`,style:"width:52px;padding:2px 6px;font-size:12px",value:PCH.some(([c])=>Math.abs(c-v)<0.01)?"":String(+v.toFixed(2))});
+        inp.addEventListener("change",()=>{ const n=parseFloat(inp.value); if(!(n>=0&&n<=20)){ toast("Enter serves from 0 to 20, e.g. 2.5"); return; } portionOpen=f.id; setPartFrac(f.id,i,n); }); return inp; };
+      return [h("span",{style:"flex-basis:100%;height:0"}), h("span",{class:"note",style:"flex-basis:100%;margin-top:4px",text:"Or by item, less or more (the rest stays as logged):"}),
         ...fp.flatMap((x,i)=>[h("span",{style:"flex-basis:100%;display:flex;gap:4px;flex-wrap:wrap;align-items:center"},
-          h("span",{style:"flex-basis:100%;font-size:12px;margin-top:2px",text:`${partShort(x.name)} · ${fmt(Math.round(x.p*pf[i]))}g · ${fmt(Math.round(x.k*pf[i]))}`}),
-          ...PCH.map(([v,l])=>h("button",{type:"button",class:"chip","aria-pressed":String(Math.abs(v-pf[i])<0.01),"aria-label":`${partShort(x.name)}: ${l}`,style:"padding:2px 8px;font-size:12px",text:l,on:{click:()=>{ portionOpen=f.id; setPartFrac(f.id,i,v); }}})))])]; })()),
+          h("span",{style:"flex-basis:100%;font-size:12px;margin-top:2px",text:`${partShort(x.name)}${Math.abs(pf[i]-1)>0.001?` (${pf[i]===0?"none":fracTxt(pf[i])})`:""} · ${fmt(Math.round(x.p*pf[i]))}g · ${fmt(Math.round(x.k*pf[i]))}`}),
+          ...PCH.map(([v,l])=>h("button",{type:"button",class:"chip","aria-pressed":String(Math.abs(v-pf[i])<0.01),"aria-label":`${partShort(x.name)}: ${l}`,style:"padding:2px 8px;font-size:12px",text:l,on:{click:()=>{ portionOpen=f.id; setPartFrac(f.id,i,v); }}})),partX(i))])]; })()),
     h("button",{type:"button",class:"chip",style:"padding:2px 8px;font-size:12px",text:"Cancel",on:{click:()=>{ portionOpen=null; renderToday(); }}}));
 }
 function addFood(f, meal, src){ f=withLbl(f); dropHold(meal||mealNow(),src); const before={...totals(),na:microTotals(day).na,sf:microTotals(day).sf,tr:treatK(day)}; const ml=Math.max(0,Math.round(+f.ml||0)); const now=whenStamp(); day.food.push({id:uid(),name:f.name,p:+f.p||0,k:+f.k||0,meal:meal||mealNow(),src:src||"",...(Array.isArray(f.parts)&&f.parts.length?{parts:f.parts}:{}),...(ml?{ml}:{}),...(now?{t:now}:{}),...(f.fib!=null&&!isNaN(f.fib)?{fib:+f.fib}:{}),...(f.na!=null&&!isNaN(f.na)?{na:+f.na}:{}),...(sfOf(f)!=null&&!isNaN(sfOf(f))?{sf:Math.round(sfOf(f)*10)/10}:{}),...(isLbl(f)?{lbl:1}:{}),...(f.lblPart&&!isLbl(f)?{lblPart:f.lblPart}:{}),...(f.desc?{desc:String(f.desc).slice(0,400)}:{})}); if(ml) addWater(ml,now); saveDay(); toast(`Added to ${meal||mealNow()}${whenT?` at ${hm(now)}`:""}${ml?` · +${ml} ml fluid`:""}`); overAlert(before); { const bad=implausible(f); if(bad) setTimeout(()=>toast(`Check ${f.name}: ${bad}. Tap Edit to fix it.`),3600); }  resetAfterPlan(); }
